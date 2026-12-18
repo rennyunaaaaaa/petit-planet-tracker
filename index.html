@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Petit Planet Daily Tracker</title>
+  <meta name="description" content="A cosy daily checklist for Petit Planet. Pick a username and your progress is saved. Resets every day at 04:00 GMT+8." />
+  <meta name="theme-color" content="#1f3f8f" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='20' fill='%2379c7a6'/%3E%3Cellipse cx='32' cy='34' rx='30' ry='8' fill='none' stroke='%23f6d77a' stroke-width='4'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ===== Sky header ===== -->
+  <header class="sky">
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <svg class="deco planet" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <radialGradient id="pg" cx="38%" cy="32%" r="70%">
+          <stop offset="0" stop-color="#bff0d6"/><stop offset=".55" stop-color="#6fc3a0"/><stop offset="1" stop-color="#3f8f86"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="100" cy="112" rx="92" ry="22" fill="none" stroke="#f6d77a" stroke-width="7" opacity=".55"/>
+      <circle cx="100" cy="100" r="56" fill="url(#pg)"/>
+      <path d="M62 92c14-10 30-4 40 4s28 10 40-2" fill="none" stroke="#e9fff3" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+      <circle cx="80" cy="120" r="7" fill="#e9fff3" opacity=".45"/>
+      <path d="M8 112a92 22 0 0 0 184 0" fill="none" stroke="#f6d77a" stroke-width="7"/>
+    </svg>
+    <svg class="deco moon" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <radialGradient id="mg" cx="40%" cy="35%" r="70%">
+          <stop offset="0" stop-color="#fff6c9"/><stop offset="1" stop-color="#f3c552"/>
+        </radialGradient>
+      </defs>
+      <path d="M140 20a80 80 0 1 0 40 150A70 70 0 1 1 140 20z" fill="url(#mg)"/>
+      <circle cx="92" cy="120" r="8" fill="#e9b13f" opacity=".5"/>
+      <circle cx="70" cy="80" r="5" fill="#e9b13f" opacity=".45"/>
+    </svg>
+
+    <div class="sky-inner">
+      <p class="eyebrow">Petit Planet</p>
+      <h1>Daily Tracker</h1>
+      <p class="tagline"><span>✦</span> a little checklist for your star-sea days <span>✦</span></p>
+      <div class="reset-pill" title="Daily tasks reset every day at 04:00 GMT+8">
+        <span class="moon-dot"></span>
+        <span>Resets in <strong id="countdown">--:--:--</strong></span>
+      </div>
+    </div>
+    <svg class="clouds" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 60 Q40 20 90 45 Q120 10 170 40 Q210 8 260 42 Q300 14 350 44 Q390 12 440 40 Q480 6 530 42 Q570 16 620 44 Q660 10 710 40 Q750 8 800 42 Q840 14 890 44 Q930 12 980 40 Q1020 6 1070 42 Q1110 16 1160 44 Q1200 10 1250 40 Q1290 8 1340 42 Q1380 18 1440 44 V90 H0 Z" fill="var(--paper)"/>
+    </svg>
+  </header>
+
+  <main id="app">
+    <!-- ===== Username gate ===== -->
+    <section id="gate" class="card gate" hidden>
+      <div class="gate-icon" aria-hidden="true">🌙</div>
+      <h2>Welcome, Star Watcher!</h2>
+      <p class="muted">Pick a username to keep your progress. No password — your checklist is saved on this device under that name.</p>
+      <form id="gate-form" autocomplete="off">
+        <label for="username" class="sr-only">Username</label>
+        <input id="username" name="username" maxlength="24" placeholder="Your username" required
+               pattern="[A-Za-z0-9 _\-.]{2,24}" title="2–24 letters, numbers, spaces, _ - ." />
+        <button class="btn primary" type="submit">Let's go ✦</button>
+      </form>
+      <div id="known-users" class="known-users"></div>
+    </section>
+
+    <!-- ===== Tracker ===== -->
+    <section id="tracker" hidden>
+      <div class="card profile">
+        <div class="avatar" id="avatar" aria-hidden="true"></div>
+        <div class="profile-text">
+          <p class="muted small">Star Watcher</p>
+          <h2 id="who"></h2>
+          <p class="small" id="streak-line"></p>
+        </div>
+        <div class="ring-wrap" aria-live="polite">
+          <svg class="ring" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" class="ring-bg"/>
+            <circle cx="60" cy="60" r="50" class="ring-fg" id="ring-fg"/>
+          </svg>
+          <div class="ring-label"><strong id="done-count">0</strong><span id="total-count">/0</span></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="chip" id="toggle-done" type="button" aria-pressed="false">Hide finished</button>
+        <button class="chip" id="toggle-edit" type="button" aria-pressed="false">Edit list</button>
+        <button class="chip" id="open-backup" type="button">Move to another device</button>
+        <button class="chip ghost" id="switch-user" type="button">Switch user</button>
+      </div>
+
+      <div id="groups"></div>
+
+      <div class="card neighbours">
+        <div class="card-head">
+          <h3><span class="h-icon">🎁</span> Chat &amp; gift neighbours</h3>
+          <span class="badge" id="nb-count">0/0</span>
+        </div>
+        <p class="muted small">Once a day each. Tap a face when you've visited them.</p>
+        <div class="nb-grid" id="nb-grid"></div>
+      </div>
+
+      <div class="card custom">
+        <div class="card-head">
+          <h3><span class="h-icon">✏️</span> My own tasks</h3>
+        </div>
+        <ul class="task-list" id="custom-list"></ul>
+        <form id="custom-form" class="custom-form" autocomplete="off">
+          <label for="custom-input" class="sr-only">New task</label>
+          <input id="custom-input" maxlength="80" placeholder="Add a daily task…" />
+          <button class="btn" type="submit">Add</button>
+        </form>
+      </div>
+
+      <div class="all-done" id="all-done" hidden>
+        <span>🌟</span> All done for today — rest well under the stars!
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Backup dialog ===== -->
+  <dialog id="backup">
+    <form method="dialog" class="dialog-body">
+      <h3>Move your progress</h3>
+      <p class="muted small">Progress lives in this browser. To use it on another phone or computer, copy this code, then paste it there after entering the same username.</p>
+      <textarea id="backup-code" rows="4" readonly></textarea>
+      <div class="row">
+        <button class="btn" type="button" id="copy-code">Copy code</button>
+      </div>
+      <label for="import-code" class="small">Paste a code from another device</label>
+      <textarea id="import-code" rows="3" placeholder="Paste code here"></textarea>
+      <p class="small error" id="import-error" hidden></p>
+      <div class="row end">
+        <button class="btn ghost" value="close">Close</button>
+        <button class="btn primary" type="button" id="do-import">Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="foot">
+    <p>Resets daily at 04:00 GMT+8 · Saved on this device only</p>
+    <p class="tiny">Unofficial fan-made tool. Not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="tasks.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
