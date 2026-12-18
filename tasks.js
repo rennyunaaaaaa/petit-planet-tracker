@@ -7,45 +7,51 @@ window.PP_TASKS = [
   {
     group: "Log in",
     items: [
-      { id: "login", label: "Claim login rewards", hint: "Event Center, e.g. \"7 Cups of Tea Under the Tree\"" },
+      { id: "login", label: "Claim login rewards", hint: "Event Center, e.g. \"Seven Cups of Tea Beneath the Boughs\"" },
       { id: "hoyolab", label: "Check in on HoYoLAB", hint: "Outside the game — HoYoLAB app or website" },
     ],
   },
   {
-    group: "Trails & story",
+    group: "Footprints & story",
     items: [
-      { id: "lumie-trail", label: "Do one lap of the Lumie Trail dailies", hint: "Your first lap gives a Luca sprout" },
-      { id: "snow-trail", label: "Progress the Snow-Viewing Season daily trail", hint: "Collect Snowspring Archibo", until: "2027-02-21" },
-      { id: "main-story", label: "Progress the main memo story", hint: "Play any new chapters that are out" },
-      { id: "quiz", label: "Answer Morus's knowledge quiz", hint: "Once a day — a correct answer gives 1 Omni Ticket" },
+      { id: "lumie-trail", label: "Walk a lap of Daily Footprints", hint: "Your first lap gives 400 Footprints and 25 Lucasprouts" },
+      { id: "snow-trail", label: "Progress the Season of Snowfall story", hint: "Collect Snowspring Archiboo", until: "2027-02-21" },
+      { id: "main-story", label: "Progress the Main Memo", hint: "Play any new chapters that are out" },
+      { id: "quiz", label: "Answer Mors's quiz at the Omni-Gallery", hint: "Once a day — a correct answer gives 1 Omni-Voucher" },
     ],
   },
   {
     group: "Farm & home",
     items: [
       { id: "water", label: "Water your crops and flowers", hint: "Also cross-breed flowers and tend giant / dream crops" },
-      { id: "sell-crops", label: "Sell crops at the produce market", hint: "Buying prices change every day" },
-      { id: "wood-stone", label: "Chop trees and mine rocks", hint: "Wood and stone are used for furniture" },
-      { id: "stars", label: "Collect falling stars and drift stars", hint: "Falling stars: 3–5 a day from the sky (bug net). Drift stars: 1–3 a day on the beach" },
+      { id: "sell-crops", label: "Sell crops at the Greenmarket", hint: "Buying prices update at 12:00 and 20:00 server time" },
+      { id: "wood-stone", label: "Chop trees and mine rocks", hint: "Wood, stone and ore are used for furniture" },
+      { id: "stars", label: "Collect Shooting Stars and Drifting Stars", hint: "Shooting Stars: 3–5 a day from the sky (bug net). Drifting Stars: 1–3 a day on the beach" },
       { id: "snowman", label: "Build snowmen", hint: "Only on days your planet has snow — up to 3 a day", until: "2027-02-21" },
     ],
   },
   {
     group: "Shops & cooking",
     items: [
-      { id: "glenmart", label: "Check Glenmart's daily stock", hint: "Crop seeds are sold here too" },
-      { id: "star-anchor", label: "Buy Star Anchors at the Lumie Teleshop", hint: "Under \"Travel goods\" in the daily stock — up to 3 a day" },
-      { id: "daily-outfit", label: "Check the Lumie Teleshop daily outfit", hint: "The outfit changes every day" },
-      { id: "market-jelly", label: "Collect Market Jelly at the Star Market", hint: "Up to 80 a day" },
-      { id: "hat-ticket", label: "Redeem your free Magical Hat Ticket", hint: "Star Market exchange — spin the Magical Hat roulette" },
-      { id: "star-orders", label: "Deliver dishes for Star Orders", hint: "There's a daily limit on orders" },
-      { id: "cooking", label: "Cook to raise your mastery", hint: "Repeating a dish raises its mastery and sell price" },
+      { id: "glenmart", label: "Check Glenn's Goods", hint: "Glenn's daily stock — crop seeds are sold here too" },
+      { id: "star-anchor", label: "Buy Star Anchors at Loomix Mart", hint: "\"Daily New\" tab, under Travel Supplies — up to 3 a day" },
+      { id: "daily-outfit", label: "Check Loomix Mart's Daily Styles", hint: "The outfit changes every day" },
+      { id: "market-jelly", label: "Collect Bazaar Jelly at the Galactic Bazaar", hint: "Up to 80 a day, shared across Bazaar events" },
+      { id: "hat-ticket", label: "Spin the Hat-Trick Magic Wheel", hint: "Use your free daily spin" },
+      { id: "star-orders", label: "Deliver StarDash orders", hint: "Earns Dough — there's a daily order limit" },
+      { id: "cooking", label: "Cook to raise your Cooking Proficiency", hint: "Up to 5 servings of each dish count per day" },
     ],
   },
 ];
 
-// Neighbours you can talk to / give a gift once a day each.
+// Neighbours you can talk to / give a gift once a day each (official English names).
 window.PP_NEIGHBOURS = [
-  "Yunka", "Isaki", "Dojero", "Maana", "Hoyui",
-  "Harpeno", "Saphir", "Tika", "Madeline", "Rivera",
+  "Yunguo", "Isaki", "Dorjelang", "Manna", "Heyu",
+  "Harpeno", "Msafiri", "Tika", "Medowlyn", "Rebella",
 ];
+
+// Old neighbour name → new name, so saved ticks and hidden settings carry over after a rename.
+window.PP_RENAMED = {
+  Yunka: "Yunguo", Dojero: "Dorjelang", Maana: "Manna", Hoyui: "Heyu",
+  Saphir: "Msafiri", Madeline: "Medowlyn", Rivera: "Rebella",
+};
