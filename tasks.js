@@ -15,6 +15,7 @@ window.PP_TASKS = [
     group: "Footprints & story",
     items: [
       { id: "lumie-trail", label: "Walk a lap of Daily Footprints", hint: "Your first lap gives 400 Footprints and 25 Lucasprouts" },
+      { id: "starsea-voyage", label: "Go on a Starsea Voyage", hint: "Uses a Star Anchor — find the wandering star on an island for a daily Sea Whistle" },
       { id: "snow-trail", label: "Progress the Season of Snowfall story", hint: "Collect Snowspring Archiboo", until: "2027-02-21" },
       { id: "main-story", label: "Progress the Main Memo", hint: "Play any new chapters that are out" },
       { id: "quiz", label: "Answer Mors's quiz at the Omni-Gallery", hint: "Once a day — a correct answer gives 1 Omni-Voucher" },
