@@ -1,13 +1,13 @@
 (() => {
   "use strict";
 
-  // ---------- Daily reset: 04:00 GMT+8 (= 20:00 UTC) ----------
+  // ---------- Daily reset: 06:00 GMT+8 (= 22:00 UTC) ----------
   const HOUR = 3600e3, DAY = 24 * HOUR;
-  const RESET_SHIFT = 4 * HOUR; // GMT+8 offset (8h) minus reset hour (4h)
+  const RESET_SHIFT = 2 * HOUR; // GMT+8 offset (8h) minus reset hour (6h)
 
-  /** The "game day" a timestamp belongs to, as YYYY-MM-DD (changes at 04:00 GMT+8). */
+  /** The "game day" a timestamp belongs to, as YYYY-MM-DD (changes at 06:00 GMT+8). */
   const dayKey = (t = Date.now()) => new Date(t + RESET_SHIFT).toISOString().slice(0, 10);
-  /** Timestamp of the next 04:00 GMT+8. */
+  /** Timestamp of the next 06:00 GMT+8. */
   const nextReset = (t = Date.now()) => (Math.floor((t + RESET_SHIFT) / DAY) + 1) * DAY - RESET_SHIFT;
   const prevDay = (key) => new Date(Date.parse(key + "T00:00:00Z") - DAY).toISOString().slice(0, 10);
 
