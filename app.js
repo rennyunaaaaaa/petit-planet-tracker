@@ -30,11 +30,19 @@
     let u = store.get(userKey(id));
     if (!u || typeof u !== "object") u = blankUser(name.trim());
     u = Object.assign(blankUser(u.name || name.trim()), u);
+    migrateNames(u);
     rollDay(u);
     const users = store.get(PREFIX + "users") || [];
     if (!users.some((x) => normalise(x) === id)) { users.push(u.name); store.set(PREFIX + "users", users); }
     store.set(PREFIX + "last", u.name);
     return u;
+  }
+  /** Carry ticks and hidden flags over when a neighbour is renamed in tasks.js. */
+  function migrateNames(u) {
+    for (const [from, to] of Object.entries(window.PP_RENAMED || {})) {
+      if (u.nb[from]) { u.nb[to] = true; delete u.nb[from]; }
+      if (u.hidden["nb:" + from]) { u.hidden["nb:" + to] = true; delete u.hidden["nb:" + from]; }
+    }
   }
   const saveUser = () => state.user && store.set(userKey(normalise(state.user.name)), state.user);
 
@@ -272,7 +280,7 @@
       if (data.app !== "pptracker" || !data.user) throw new Error();
       const name = state.user.name;
       state.user = Object.assign(blankUser(name), data.user, { name });
-      rollDay(state.user); saveUser(); render();
+      migrateNames(state.user); rollDay(state.user); saveUser(); render();
       $("#backup").close?.(); toast("✦ Progress imported");
     } catch { err.textContent = "That code doesn't look right — copy the whole thing and try again."; err.hidden = false; }
   }
