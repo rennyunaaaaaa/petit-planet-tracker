@@ -86,6 +86,12 @@
         </div>
       </div>
 
+      <div class="tabs" role="tablist" aria-label="Views">
+        <button class="tab" id="tab-daily" type="button" role="tab" data-view="daily" aria-controls="view-daily">📋 Daily</button>
+        <button class="tab" id="tab-dex" type="button" role="tab" data-view="dex" aria-controls="view-dex">📖 Omnidex</button>
+      </div>
+
+      <div id="view-daily" role="tabpanel" aria-labelledby="tab-daily">
       <div class="toolbar">
         <button class="chip" id="toggle-done" type="button" aria-pressed="false">Hide finished</button>
         <button class="chip" id="toggle-edit" type="button" aria-pressed="false">Edit list</button>
@@ -119,6 +125,43 @@
       <div class="all-done" id="all-done" hidden>
         <span>🌟</span> All done for today — rest well under the stars!
       </div>
+      </div>
+
+      <!-- ===== Omnidex ===== -->
+      <div id="view-dex" role="tabpanel" aria-labelledby="tab-dex" hidden>
+        <div class="card scan">
+          <div class="card-head">
+            <h3><span class="h-icon">📷</span> Scan your Omnidex</h3>
+          </div>
+          <p class="muted small">Screenshot your Creatures pages in the Omnidex and pick the images here. Creatures whose names can be read clearly are ticked for you. Anything the tracker isn't sure about stays unticked, so you can check it yourself. Your screenshots stay on this device.</p>
+          <div class="row">
+            <label class="btn primary file-btn">
+              <input type="file" id="dex-files" accept="image/*" multiple class="sr-only" />
+              Choose screenshots
+            </label>
+          </div>
+          <p class="small dex-status" id="dex-status" aria-live="polite" hidden></p>
+          <div class="dex-result" id="dex-result" hidden></div>
+        </div>
+
+        <div class="card dex">
+          <div class="card-head">
+            <h3><span class="h-icon">📖</span> Creature checklist</h3>
+            <span class="badge" id="dex-count">0/0</span>
+          </div>
+          <p class="muted small">Tap a creature to tick or untick it. Saved under your username and never reset.</p>
+          <div class="dex-tools">
+            <label for="dex-search" class="sr-only">Search creatures</label>
+            <input id="dex-search" type="search" placeholder="Search creatures…" autocomplete="off" />
+            <div class="toolbar dex-filter" role="group" aria-label="Show">
+              <button class="chip" type="button" data-filter="all">All</button>
+              <button class="chip" type="button" data-filter="missing">Missing</button>
+              <button class="chip" type="button" data-filter="have">Have</button>
+            </div>
+          </div>
+          <div id="dex-groups"></div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -149,6 +192,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="tasks.js"></script>
+  <script src="creatures.js"></script>
+  <script src="dex.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

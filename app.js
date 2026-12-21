@@ -22,7 +22,7 @@
   const normalise = (name) => name.trim().replace(/\s+/g, " ").toLowerCase();
 
   const blankUser = (name) => ({
-    v: 1, name, day: dayKey(), done: {}, nb: {}, customDone: {}, custom: [], hidden: {}, history: {},
+    v: 1, name, day: dayKey(), done: {}, nb: {}, customDone: {}, custom: [], hidden: {}, history: {}, dex: {},
   });
 
   function loadUser(name) {
@@ -42,6 +42,9 @@
     for (const [from, to] of Object.entries(window.PP_RENAMED || {})) {
       if (u.nb[from]) { u.nb[to] = true; delete u.nb[from]; }
       if (u.hidden["nb:" + from]) { u.hidden["nb:" + to] = true; delete u.hidden["nb:" + from]; }
+    }
+    for (const [from, to] of Object.entries(window.PP_CREATURES_RENAMED || {})) {
+      if (u.dex[from]) { u.dex[to] = true; delete u.dex[from]; }
     }
   }
   const saveUser = () => state.user && store.set(userKey(normalise(state.user.name)), state.user);
@@ -105,7 +108,12 @@
   const PALETTE = ["#f2a3b4", "#79c7a6", "#f3b562", "#8fb4f0", "#b79be8", "#f08f6f", "#6fc0d0", "#e6c35c", "#9ccf7a", "#e89cc9"];
   const colourFor = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
 
-  const state = { user: null, edit: false, hideDone: store.get(PREFIX + "hideDone") === true };
+  const state = {
+    user: null, edit: false, hideDone: store.get(PREFIX + "hideDone") === true,
+    view: store.get(PREFIX + "view") === "dex" ? "dex" : "daily",
+    dexFilter: "all", dexQuery: "", dexScan: null, scanning: false,
+  };
+  const ALL_CREATURES = window.PP_CREATURES.flatMap((g) => g.names);
 
   function toast(msg) {
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
@@ -141,6 +149,14 @@
     $("#toggle-done").setAttribute("aria-pressed", state.hideDone);
     $("#toggle-edit").setAttribute("aria-pressed", state.edit);
     $("#toggle-edit").textContent = state.edit ? "Done editing" : "Edit list";
+
+    for (const b of document.querySelectorAll(".tab")) {
+      const on = b.dataset.view === state.view;
+      b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+    }
+    $("#view-daily").hidden = state.view !== "daily";
+    $("#view-dex").hidden = state.view !== "dex";
+    renderDex();
 
     $("#who").textContent = u.name;
     $("#avatar").textContent = u.name.charAt(0).toUpperCase();
@@ -219,7 +235,97 @@
     $("#all-done").hidden = !(t.total > 0 && t.done >= t.total);
   }
 
-  const GROUP_ICONS = { "Log in": "🌙", "Trails & story": "🧭", "Farm & home": "🌱", "Shops & cooking": "🛍️" };
+  // ---------- Omnidex ----------
+  function setDex(name, have) {
+    if (have) state.user.dex[name] = true; else delete state.user.dex[name];
+  }
+
+  function renderDex() {
+    const u = state.user;
+    const have = ALL_CREATURES.filter((n) => u.dex[n]).length;
+    $("#dex-count").textContent = `${have}/${ALL_CREATURES.length}`;
+    for (const b of document.querySelectorAll(".dex-filter .chip")) b.setAttribute("aria-pressed", b.dataset.filter === state.dexFilter);
+
+    const q = window.PPDex.norm(state.dexQuery);
+    const wrap = $("#dex-groups"); wrap.replaceChildren();
+    let shownAny = false;
+    for (const g of window.PP_CREATURES) {
+      const gHave = g.names.filter((n) => u.dex[n]).length;
+      const names = g.names.filter((n) =>
+        (state.dexFilter === "all" || (state.dexFilter === "have") === !!u.dex[n]) &&
+        (!q || window.PPDex.norm(n).includes(q)));
+      if (!names.length) continue;
+      shownAny = true;
+      const grid = el("div", { class: "dex-grid" });
+      for (const n of names) {
+        const on = !!u.dex[n];
+        grid.append(el("button", {
+          class: "dex-item" + (on ? " done" : ""), type: "button", "aria-pressed": on,
+          onclick: () => { setDex(n, !on); saveUser(); render(); },
+        }, el("span", { class: "check", "aria-hidden": "true" }, CHECK_SVG()), el("span", { class: "dex-name" }, n)));
+      }
+      wrap.append(el("section", { class: "dex-group" },
+        el("div", { class: "card-head" },
+          el("h4", {}, el("span", { "aria-hidden": "true" }, g.icon + " "), g.group),
+          el("span", { class: "badge" }, `${gHave}/${g.names.length}`)),
+        grid));
+    }
+    if (!shownAny) wrap.append(el("p", { class: "muted small dex-empty" },
+      state.dexFilter === "missing" && !q ? "🌟 You've found every creature!" : "No creatures match."));
+
+    renderScanResult();
+  }
+
+  function renderScanResult() {
+    const box = $("#dex-result"), r = state.dexScan;
+    box.hidden = !r;
+    if (!r) return;
+    const u = state.user;
+    const pending = r.maybe.filter((m) => !u.dex[m.name]);
+    const parts = [];
+    if (r.ticked.length) {
+      parts.push(el("p", { class: "small" }, el("strong", {}, `✦ Ticked ${r.ticked.length} new creature${r.ticked.length === 1 ? "" : "s"}: `),
+        r.ticked.join(", ")));
+    }
+    if (r.already) parts.push(el("p", { class: "small muted" }, `${r.already} creature${r.already === 1 ? " was" : "s were"} already ticked.`));
+    if (pending.length) {
+      parts.push(el("p", { class: "small" }, el("strong", {}, "Not sure about these — "), "tick any you really have:"),
+        el("div", { class: "maybe-list" }, pending.map((m) => el("button", {
+          class: "chip", type: "button", title: `Read as "${m.read}"`,
+          onclick: () => { setDex(m.name, true); saveUser(); render(); },
+        }, "＋ " + m.name))));
+    }
+    if (!r.ticked.length && !r.already && !pending.length) {
+      parts.push(el("p", { class: "small" }, "No creature names could be read. Try full-size screenshots of the Creatures pages where the names are visible — undiscovered \"???\" entries can't be identified."));
+    }
+    if (r.failed) parts.push(el("p", { class: "small error" }, `${r.failed} image${r.failed === 1 ? "" : "s"} couldn't be read.`));
+    parts.push(el("p", { class: "tiny muted" }, "Anything not listed here was left as it was — tick the rest yourself in the checklist below."));
+    box.replaceChildren(...parts);
+  }
+
+  async function scanFiles(files) {
+    if (!files.length || state.scanning) return;
+    const status = $("#dex-status"), btn = $(".file-btn");
+    state.scanning = true; btn.classList.add("busy"); status.hidden = false; status.classList.remove("error");
+    try {
+      const r = await window.PPDex.scanImages(files, ALL_CREATURES, (m) => { status.textContent = m; });
+      const u = state.user;
+      const ticked = r.sure.filter((n) => !u.dex[n]);
+      const already = r.sure.length - ticked.length;
+      ticked.forEach((n) => setDex(n, true));
+      state.dexScan = { ticked, already, maybe: r.maybe, failed: r.failed };
+      saveUser(); render();
+      status.textContent = `Done — read ${files.length} screenshot${files.length === 1 ? "" : "s"}.`;
+      if (ticked.length) toast(`📖 Ticked ${ticked.length} creature${ticked.length === 1 ? "" : "s"}`);
+    } catch (err) {
+      status.textContent = err.message || "Something went wrong while reading the screenshots.";
+      status.classList.add("error");
+    } finally {
+      state.scanning = false; btn.classList.remove("busy");
+    }
+  }
+
+  const GROUP_ICONS = { "Log in": "🌙", "Footprints & story": "🧭", "Farm & home": "🌱", "Shops & cooking": "🛍️" };
 
   let lastPop = null;
   function commit(popId) {
@@ -251,7 +357,7 @@
     state.user = loadUser(name);
     saveUser();
     $("#gate").hidden = true; $("#tracker").hidden = false;
-    state.edit = false;
+    state.edit = false; state.dexScan = null; $("#dex-status").hidden = true;
     render();
   }
 
@@ -327,6 +433,19 @@
     toast("Code copied");
   });
   $("#do-import").addEventListener("click", doImport);
+  for (const b of document.querySelectorAll(".tab")) {
+    b.addEventListener("click", () => { state.view = b.dataset.view; store.set(PREFIX + "view", state.view); render(); });
+  }
+  $(".tabs").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    state.view = state.view === "daily" ? "dex" : "daily"; store.set(PREFIX + "view", state.view); render();
+    $(`.tab[data-view="${state.view}"]`).focus();
+  });
+  $("#dex-files").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; scanFiles(f); });
+  $("#dex-search").addEventListener("input", (e) => { state.dexQuery = e.target.value; renderDex(); });
+  for (const b of document.querySelectorAll(".dex-filter .chip")) {
+    b.addEventListener("click", () => { state.dexFilter = b.dataset.filter; renderDex(); });
+  }
   $("#custom-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const v = $("#custom-input").value.trim();

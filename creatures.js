@@ -1,0 +1,87 @@
+// Omnidex creature list for Petit Planet (version 1.0 + Season of Snowfall).
+// Compiled from community sites (meowdb.com, petitplanetdb.wiki, petitplanetgame.org, petitplanetdex.com), Dec 2026.
+// Names are matched against screenshot text, so keep the exact in-game English spelling.
+// Saved progress is keyed by name: if you fix a spelling, add the old name to PP_CREATURES_RENAMED.
+
+window.PP_CREATURES = [
+  {
+    group: "Aquatic Creatures",
+    icon: "🐟",
+    names: [
+      "Alligator Gar", "Anchovy", "Arapaima", "Argus Snakehead", "Barred Spinefoot", "Bay Salmon", "Black Carp",
+      "Black Tilapia", "Black-Saddled Coral Grouper", "Blackfin Pearlfish", "Blackspot Tuskfish", "Blackspotted Pike",
+      "Blue Blanquillo", "Blue Neon Cichlid", "Blue Tang", "Blue Trim Parrotfish", "Bluecheek Butterflyfish",
+      "Bluefin Tuna", "Bluegill", "Bluelined Angelfish", "Bluespotted Ribbontail Ray", "Brown-Marbled Grouper",
+      "Burton's Mouthbrooder", "Calico Koi", "Canary Wrasse", "Cherry Salmon", "Chum Salmon", "Clownfish", "Cod",
+      "Dwarf Snakehead", "Eel Loach", "Electric Yellow Cichlid", "Emperor Angelfish", "Fairy Basslet", "Fire Eel",
+      "Four-Line Wrasse", "Giant Bluefin Tuna", "Giant Freshwater Stingray", "Giant Snakehead", "Gold Leopard Dojo Loach",
+      "Golden Pinecone Fish", "Golden Puffer", "Golden Rainbow Trout", "Golden Threadfin Bream", "Golden Wonder Killifish",
+      "Goldfish", "Grass Carp", "Gray Angelfish", "Half-And-Half Chromis", "Hooksnout Carp", "Hummingbird Tetra", "Kaluga",
+      "King Salmon", "Large Yellow Croaker", "Largetooth Flounder", "Leatherjacket Fish", "Leopard Coral Grouper",
+      "Leopard Flounder", "Leopard Whipray", "Light's Bitterling", "Longtail Butterfly Ray", "Lyretail Killifish",
+      "Milkfish", "Mint Tetra", "Moonfish", "Mosquitofish", "Neon Tetra", "Noodlefish", "Obscure Pufferfish",
+      "Obscure Snakehead", "Ocean Sunfish", "Orange-Blotched Pacu", "Orangeback Fairy-Wrasse", "Orangeside Triggerfish",
+      "Ornate Angelfish", "Oscar", "Peacock Flounder", "Peacock Sole", "Peppermint Angelfish", "Phoenix Barb",
+      "Pink Square Anthias", "Pinktail Triggerfish", "Piranha", "Pond Smelt", "Rainbow Parrotfish", "Rainbow Shiner",
+      "Rainbow Trout", "Red Garra", "Red Hind", "Red Stingray", "Red Tilapia", "Red-Breasted Wrasse",
+      "Red-Line Torpedo Barb", "Red-Spotted Loach", "Red-Striped Perch", "Redfin Pickerel", "Redmoon Snakehead",
+      "Regal Tang", "Rice Fish", "River Tonguesole", "River Trout", "Ropefish", "Rose Danio", "Round Ribbontail Ray",
+      "Royal Angelfish", "Royal Tetra", "Sardine", "Seagrass Wrasse", "Shadow Bass", "Sharpbelly", "Sheepshead Wrasse",
+      "Shiro Utsuri Koi", "Silver Arowana", "Silver Pacu", "Silver Pomfret", "Small Yellow Croaker", "Smallscale Toothfish",
+      "Snowflake Moray", "Sockeye Salmon", "Spaghetti Eel", "Speckled Peacock Bass", "Spined Loach", "Spiny Hatchetfish",
+      "Sweetfish", "Taimen", "Target Puffer", "Tiger Puffer", "Turbot", "Unicorn Sole", "Whiptail Stingray",
+      "White Cloud Minnow", "Whitespotted Pike", "Whitetail Dascyllus", "Yellow Boxfish", "Yellow Dappled Koi",
+      "Yellowback Demoiselle", "Yellowfin Seabream", "Yellowfin Tuna", "Zebrafish",
+    ],
+  },
+  {
+    group: "Land Creatures",
+    icon: "🦋",
+    names: [
+      "Kabuto Beetle", "Ground Beetle", "Common Tiger", "Mantis", "Orchid Mantis", "Crimson Marsh Glider", "Honey Bee",
+      "Five-Bar Swordtail", "Oleander Hawk Moth", "Silk Moth", "Firefly", "Unicolored Scarab Beetle", "Indigo Beetle",
+      "Crimson Tip", "Azure Metallic Hedge Blue", "Elephant Hawk Moth", "Butterfly Dragonfly", "Common Bluebottle",
+      "Coffee Clearwing Moth", "Milu Stag Beetle", "Jewel Beetle", "Forest Caterpillar Hunter", "Aurora Swallowtail",
+      "Constable Butterfly", "Jade Baron", "Moon Moth", "Veil Hook Moth", "Redbase Jezebel", "Sixbar Swordtail",
+      "Green Flat-Horned Leaf Beetle", "Empress Butterfly", "Black Chafer Beetle", "Six-Spot Ground Beetle",
+      "Helena Morpho", "Green-Banded Urania", "Sunset Moth", "Metallic Wood-Boring Beetle", "Cape Honey Bee",
+      "Red False Acraea", "Goliath Beetle", "Owl Butterfly", "Bumblebee", "Wandering Glider", "Banded Skimmer",
+      "Green Tortoise Beetle", "Rimmed Window Firefly", "Squeaking Silkmoth", "Hummingbird Hawkmoth",
+      "Red-Necked Longhorn Beetle", "Blue Riverdamselfly", "Honeypot Ant", "Harvester Ant", "White-Lipped Snail",
+      "Leopard Gecko", "Bombardier Beetle", "Common Flangetail", "Common Red Stag Beetle", "Common Mapwing",
+      "Common Yellow Swallowtail", "Small Tortoiseshell", "Dark Stag Beetle", "Giant Helicopter Damselfly",
+      "Giant Flower Beetle", "Ghostly Silkmoth", "Guava Skipper", "Jupiter Isopod", "Clown Isopod", "Savagei Stag Beetle",
+      "Dung Beetle", "Rosalia Longhorn Beetle", "Spider Wasp", "Candy Red Pill Millipede", "Morgan's Sphinx Moth",
+      "Yeti Isopod", "Dark Bee", "Odorous House Ant", "Metallic Comb-Clawed Beetle", "Satin Moth", "Woolly Aphid",
+      "Scarlet Skimmer", "Snowy Window Firefly", "Stinky Giant Mountain Ant", "Spotless Ladybug", "Blushing Snail",
+      "White Scarab Beetle", "Yellow-Headed Yellowjacket", "Corrugated Leaf Beetle", "Giant Hornet",
+      "Great Purple Hairstreak", "Blizzard Leopard Gecko", "Pale Grass Blue", "Giant Land Snail", "Blue Dasher",
+      "Gold-Spotted Flower Chafer", "Army Ant", "Golden Emperor Moth",
+    ],
+  },
+  {
+    group: "Shore-Dwellers",
+    icon: "🦀",
+    names: [
+      "Angel Red Shrimp", "Argus Spiny Lobster", "Banded Coral Shrimp", "Black Crab", "Blue Crab", "Blue Lobster",
+      "Brown Crab", "Bubble-Tip Anemone", "Calico Box Crab", "Calling Fiddler Crab", "Candy-Striped Shrimp",
+      "Crystal Crab", "Cushion Star", "Deep-Sea Clawed Lobster", "Deep-Sea Coral Crab", "Disk Abalone",
+      "Electric Blue Hermit Crab", "Fiddler Crab", "Fire Urchin", "Flat Rock Crab", "Flat-Clawed Hermit Crab",
+      "Flower Crab", "Giant Isopod", "Golden Mantis Shrimp", "Green Abalone", "Green Rock Lobster", "Green Sea Urchin",
+      "Heart Cockle", "Hermit Crab", "Hingebeak Shrimp", "Keeltail Mantis Shrimp", "Langoustine",
+      "Magnificent Anemone Shrimp", "Mantis Shrimp", "Melo Melo", "Milky Fiddler Crab", "Moon Crab", "Morning Sun Star",
+      "Multicolored Spiny Oyster", "Neptune Lobster", "Ornate Rock Lobster", "Painted Lobster", "Pea Pebble Crab",
+      "Peacock Mantis Shrimp", "Pearl Oyster", "Pink Spiny Lobster", "Pronghorn Spiny Lobster", "Purple Reef Lobster",
+      "Purple Scallop", "Rainbow Mantis Shrimp", "Razor Clam", "Red Egg Crab", "Red Spiny Lobster",
+      "Red Spotted Porcelain Crab", "Red Swimming Crab", "Regal Thorny Oyster", "Ribbed Cockle", "Round Bald Crab",
+      "Royal Cloak Scallop", "Sally Lightfoot Crab", "Sand Striker", "Scalloped Spiny Lobster", "Sea Cactus",
+      "Sea Pineapple", "Sea Urchin", "Six-Rayed Star", "Skeleton Panda Sea Squirt", "Skunk Cleaner Shrimp",
+      "Spear Lobster", "Spiny Blind Lobster", "Stained Collector Urchin", "Strawberry Crab", "Striped Bumblebee Shrimp",
+      "Striped Hermit Crab", "Thorny Oyster", "Three-Spot Swimming Crab", "Tiger Prawn", "True Lobster",
+      "Tuberculate Pebble Crab", "Tuxedo Sea Urchin", "Whiteleg Shrimp", "Zebra Mantis Shrimp",
+    ],
+  },
+];
+
+// Old spelling → new spelling, so saved ticks carry over if a name is corrected.
+window.PP_CREATURES_RENAMED = {};

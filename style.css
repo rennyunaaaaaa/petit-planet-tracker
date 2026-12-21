@@ -289,6 +289,60 @@ dialog::backdrop { background: rgba(16, 37, 90, .55); }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ===== View tabs ===== */
+.tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  padding: 5px; margin: -4px 0 18px;
+  background: #f1e6c6; border-radius: 999px;
+}
+.tab {
+  font: inherit; font-family: var(--display); font-weight: 600; font-size: 16px;
+  padding: 9px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink-soft);
+}
+.tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--card-edge); }
+.tab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* ===== Omnidex ===== */
+.scan .row { margin-top: 12px; }
+.file-btn { display: inline-flex; align-items: center; gap: 8px; }
+.file-btn:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+.file-btn.busy { opacity: .6; pointer-events: none; }
+.dex-status { margin: 12px 0 0; font-weight: 700; }
+.dex-status.error { color: #c0392b; }
+.dex-result {
+  margin-top: 12px; padding: 12px 14px; border-radius: 16px;
+  background: #fff; border: 2px dashed var(--card-edge);
+}
+.dex-result p { margin: 0 0 8px; }
+.dex-result p:last-child { margin-bottom: 0; }
+.maybe-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+.dex-tools { display: grid; gap: 10px; margin: 12px 0 4px; }
+.dex-tools .toolbar { margin: 0; }
+.dex-group { margin-top: 16px; }
+.dex-group h4 { margin: 0; font-family: var(--display); font-size: 16px; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 8px; }
+.dex-item {
+  font: inherit; font-size: 13.5px; font-weight: 700; text-align: left; color: var(--ink);
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 10px 6px 6px; border-radius: 14px; cursor: pointer;
+  background: #fff; border: 2px solid var(--card-edge);
+}
+.dex-item:hover { background: #fff6dd; }
+.dex-item:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.dex-item .check { width: 24px; height: 24px; border-radius: 8px; }
+.dex-item .check svg { width: 15px; height: 15px; }
+.dex-item.done { background: var(--leaf-soft); border-color: #a9d58e; }
+.dex-item.done .check { background: var(--leaf); border-color: var(--leaf); }
+.dex-item.done .check svg { opacity: 1; transform: scale(1); }
+.dex-name { min-width: 0; overflow-wrap: anywhere; }
+.dex-empty { text-align: center; padding: 14px 0 6px; }
+
+@media (max-width: 560px) {
+  .dex-grid { grid-template-columns: 1fr 1fr; }
+}
+
 @media (max-width: 560px) {
   .planet { width: 96px; top: 14px; right: 10px; }
   .moon { width: 150px; right: -50px; bottom: -30px; }
