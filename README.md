@@ -7,9 +7,11 @@ A cosy, unofficial daily checklist for *Petit Planet*.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
 - **Move to another device** gives a code you paste on another phone/computer.
-- **Omnidex tab** – a checklist of all 317 creatures. Upload screenshots of your Omnidex and the creatures
-  whose names can be read are ticked for you; anything uncertain is left unticked (close matches are offered
-  as suggestions). Tick the rest by hand. Saved per username, never reset.
+- **Omnidex tab** – checklists for each Omnidex category, each on its own tab: Creatures (317, sorted by
+  area: Hexia, Taffeh, both, or the Season of Snowfall islet), Plants (flowers and crop forms), Dishes,
+  Furniture, Clothing and Miscellaneous items. Upload screenshots of an Omnidex category and the names that
+  can be read are ticked for you; anything uncertain is left unticked (close matches are offered as
+  suggestions). Tick the rest by hand. Saved per username, never reset.
 
 ## How saving works
 
@@ -21,7 +23,7 @@ Several people can use the same browser with different usernames.
 
 Text recognition runs in the visitor's browser with [Tesseract.js](https://github.com/naptha/tesseract.js),
 loaded from a CDN the first time someone scans (about 10 MB, then cached). Screenshots are never uploaded anywhere.
-A creature is ticked only when its full name is read exactly (on one line, or wrapped onto the next).
+An entry is ticked only when its full name is read exactly (on one line, or wrapped onto the next).
 Undiscovered `???` entries can't be identified and stay unticked. Scanning never unticks anything.
 
 ## Editing the task list
@@ -29,9 +31,10 @@ Undiscovered `???` entries can't be identified and stay unticked. Scanning never
 All tasks and neighbours live in [`tasks.js`](tasks.js). Add, reword or remove items there.
 Keep each `id` unique and don't reuse old ones. Seasonal tasks can take `until: "YYYY-MM-DD"` to disappear after the event.
 
-The creature list lives in [`creatures.js`](creatures.js), compiled from community sites for version 1.0.
-Use the exact in-game spelling (it's what screenshots are matched against). If you correct a name, add
-`"Old Name": "New Name"` to `PP_CREATURES_RENAMED` so players keep their ticks.
+The Omnidex lists live in [`omnidex.js`](omnidex.js), compiled from the item data published by
+[petitplanetdex.com](https://petitplanetdex.com) (game version 1.0.0). Each tab has sections (e.g. an area)
+holding groups of names. Use the exact in-game spelling (it's what screenshots are matched against). If you
+correct a name, add `"Old Name": "New Name"` to that tab in `PP_OMNIDEX_RENAMED` so players keep their ticks.
 
 ## Deploying
 

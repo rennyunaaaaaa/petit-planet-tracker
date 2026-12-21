@@ -129,11 +129,13 @@
 
       <!-- ===== Omnidex ===== -->
       <div id="view-dex" role="tabpanel" aria-labelledby="tab-dex" hidden>
+        <div class="subtabs" id="dex-tabs" role="tablist" aria-label="Omnidex categories"></div>
+
         <div class="card scan">
           <div class="card-head">
             <h3><span class="h-icon">📷</span> Scan your Omnidex</h3>
           </div>
-          <p class="muted small">Screenshot your Creatures pages in the Omnidex and pick the images here. Creatures whose names can be read clearly are ticked for you. Anything the tracker isn't sure about stays unticked, so you can check it yourself. Your screenshots stay on this device.</p>
+          <p class="muted small" id="dex-scan-hint"></p>
           <div class="row">
             <label class="btn primary file-btn">
               <input type="file" id="dex-files" accept="image/*" multiple class="sr-only" />
@@ -146,13 +148,13 @@
 
         <div class="card dex">
           <div class="card-head">
-            <h3><span class="h-icon">📖</span> Creature checklist</h3>
+            <h3><span class="h-icon" id="dex-icon" aria-hidden="true">📖</span> <span id="dex-title">Checklist</span></h3>
             <span class="badge" id="dex-count">0/0</span>
           </div>
-          <p class="muted small">Tap a creature to tick or untick it. Saved under your username and never reset.</p>
+          <p class="muted small" id="dex-hint"></p>
           <div class="dex-tools">
-            <label for="dex-search" class="sr-only">Search creatures</label>
-            <input id="dex-search" type="search" placeholder="Search creatures…" autocomplete="off" />
+            <label for="dex-search" class="sr-only" id="dex-search-label">Search</label>
+            <input id="dex-search" type="search" placeholder="Search…" autocomplete="off" />
             <div class="toolbar dex-filter" role="group" aria-label="Show">
               <button class="chip" type="button" data-filter="all">All</button>
               <button class="chip" type="button" data-filter="missing">Missing</button>
@@ -186,13 +188,14 @@
 
   <footer class="foot">
     <p>Resets daily at 06:00 GMT+8 · Saved on this device only</p>
+    <p class="tiny">Omnidex lists compiled from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
     <p class="tiny">Unofficial fan-made tool. Not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners.</p>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="tasks.js"></script>
-  <script src="creatures.js"></script>
+  <script src="omnidex.js"></script>
   <script src="dex.js"></script>
   <script src="app.js"></script>
 </body>

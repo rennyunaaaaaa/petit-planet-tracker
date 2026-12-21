@@ -265,6 +265,7 @@ body.hide-done .task.done { display: none; }
 }
 .foot { text-align: center; color: var(--ink-soft); font-size: 13px; padding: 10px 20px calc(30px + env(safe-area-inset-bottom)); }
 .foot p { margin: 4px 0; }
+.foot a { color: inherit; }
 
 dialog {
   border: 2px solid var(--card-edge); border-radius: var(--radius);
@@ -338,9 +339,40 @@ dialog::backdrop { background: rgba(16, 37, 90, .55); }
 .dex-item.done .check svg { opacity: 1; transform: scale(1); }
 .dex-name { min-width: 0; overflow-wrap: anywhere; }
 .dex-empty { text-align: center; padding: 14px 0 6px; }
+.dex-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+  font-size: 10.5px; font-weight: 800; background: #e4ecff; color: #2350b0; white-space: nowrap;
+}
+.dex-item.done .dex-tag { background: #fff; }
+
+/* Areas (creatures) and other top-level sections */
+.dex-section { margin-top: 22px; padding-top: 14px; border-top: 2px dashed var(--card-edge); }
+.dex-section:first-child { margin-top: 12px; }
+.dex-section > .card-head h4 { margin: 0; font-family: var(--display); font-size: 19px; }
+.dex-note { margin: 2px 0 0; }
+.dex-section .dex-group { margin-top: 12px; }
+.dex-group h5 { margin: 0; font-family: var(--display); font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+
+/* Omnidex category tabs */
+.subtabs {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: -4px 0 18px;
+}
+.subtab {
+  font: inherit; color: var(--ink); cursor: pointer;
+  display: grid; justify-items: center; gap: 1px;
+  padding: 8px 4px 7px; border-radius: 16px;
+  background: #fff; border: 2px solid var(--card-edge); box-shadow: 0 3px 0 var(--card-edge);
+}
+.subtab:hover { background: #fff6dd; }
+.subtab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.subtab[aria-selected="true"] { background: #2350b0; border-color: #2350b0; color: #fff; box-shadow: 0 3px 0 #16306f; }
+.subtab-icon { font-size: 20px; line-height: 1.1; }
+.subtab-label { font-family: var(--display); font-weight: 600; font-size: 13.5px; }
+.subtab-count { font-size: 11px; font-weight: 700; opacity: .75; }
 
 @media (max-width: 560px) {
   .dex-grid { grid-template-columns: 1fr 1fr; }
+  .subtabs { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (max-width: 560px) {

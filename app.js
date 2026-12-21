@@ -22,7 +22,7 @@
   const normalise = (name) => name.trim().replace(/\s+/g, " ").toLowerCase();
 
   const blankUser = (name) => ({
-    v: 1, name, day: dayKey(), done: {}, nb: {}, customDone: {}, custom: [], hidden: {}, history: {}, dex: {},
+    v: 1, name, day: dayKey(), done: {}, nb: {}, customDone: {}, custom: [], hidden: {}, history: {}, dex: {}, omni: {},
   });
 
   function loadUser(name) {
@@ -43,9 +43,17 @@
       if (u.nb[from]) { u.nb[to] = true; delete u.nb[from]; }
       if (u.hidden["nb:" + from]) { u.hidden["nb:" + to] = true; delete u.hidden["nb:" + from]; }
     }
-    for (const [from, to] of Object.entries(window.PP_CREATURES_RENAMED || {})) {
-      if (u.dex[from]) { u.dex[to] = true; delete u.dex[from]; }
+    for (const [tab, map] of Object.entries(window.PP_OMNIDEX_RENAMED || {})) {
+      const have = haveOf(u, tab);
+      for (const [from, to] of Object.entries(map)) if (have[from]) { have[to] = true; delete have[from]; }
     }
+  }
+  /** The ticked names for one Omnidex tab. Creatures live in u.dex (older saves), the rest in u.omni[tab]. */
+  function haveOf(u, tab) {
+    if (!u.omni || typeof u.omni !== "object") u.omni = {};
+    if (tab === "creatures") return u.dex;
+    if (!u.omni[tab] || typeof u.omni[tab] !== "object") u.omni[tab] = {};
+    return u.omni[tab];
   }
   const saveUser = () => state.user && store.set(userKey(normalise(state.user.name)), state.user);
 
@@ -113,7 +121,13 @@
     view: store.get(PREFIX + "view") === "dex" ? "dex" : "daily",
     dexFilter: "all", dexQuery: "", dexScan: null, scanning: false,
   };
-  const ALL_CREATURES = window.PP_CREATURES.flatMap((g) => g.names);
+  // ---------- Omnidex data ----------
+  const OMNI = window.PP_OMNIDEX;
+  const namesOf = (cat) => cat.sections.flatMap((s) => s.groups.flatMap((g) => g.names));
+  const OMNI_NAMES = Object.fromEntries(OMNI.map((c) => [c.id, namesOf(c)]));
+  const savedTab = store.get(PREFIX + "dexTab");
+  state.dexTab = OMNI.some((c) => c.id === savedTab) ? savedTab : OMNI[0].id;
+  const currentCat = () => OMNI.find((c) => c.id === state.dexTab);
 
   function toast(msg) {
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
@@ -236,42 +250,84 @@
   }
 
   // ---------- Omnidex ----------
-  function setDex(name, have) {
-    if (have) state.user.dex[name] = true; else delete state.user.dex[name];
+  const plural = (n, cat) => `${n} ${cat.noun[n === 1 ? 0 : 1]}`;
+  const countIn = (names, have) => names.reduce((a, n) => a + (have[n] ? 1 : 0), 0);
+  function setDex(name, on) {
+    const have = haveOf(state.user, state.dexTab);
+    if (on) have[name] = true; else delete have[name];
+  }
+  function switchDexTab(id) {
+    if (id === state.dexTab) return;
+    state.dexTab = id; state.dexScan = null; $("#dex-status").hidden = true;
+    store.set(PREFIX + "dexTab", id);
+    renderDex();
+  }
+
+  function dexItem(n, have, tag) {
+    const on = !!have[n];
+    return el("button", {
+      class: "dex-item" + (on ? " done" : ""), type: "button", "aria-pressed": on,
+      onclick: () => { setDex(n, !on); saveUser(); render(); },
+    }, el("span", { class: "check", "aria-hidden": "true" }, CHECK_SVG()),
+       el("span", { class: "dex-name" }, n, tag ? el("span", { class: "dex-tag" }, tag) : null));
   }
 
   function renderDex() {
-    const u = state.user;
-    const have = ALL_CREATURES.filter((n) => u.dex[n]).length;
-    $("#dex-count").textContent = `${have}/${ALL_CREATURES.length}`;
+    const u = state.user, cat = currentCat();
+
+    // Category tabs, each with its own count
+    const tabs = $("#dex-tabs");
+    tabs.replaceChildren(...OMNI.map((c) => {
+      const on = c.id === cat.id, all = OMNI_NAMES[c.id];
+      return el("button", {
+        class: "subtab", type: "button", role: "tab", id: "dex-tab-" + c.id, "aria-selected": on, tabindex: on ? 0 : -1,
+        onclick: () => switchDexTab(c.id),
+      }, el("span", { class: "subtab-icon", "aria-hidden": "true" }, c.icon),
+         el("span", { class: "subtab-label" }, c.label),
+         el("span", { class: "subtab-count" }, `${countIn(all, haveOf(u, c.id))}/${all.length}`));
+    }));
+
+    const have = haveOf(u, cat.id), all = OMNI_NAMES[cat.id];
+    $("#dex-icon").textContent = cat.icon;
+    $("#dex-title").textContent = cat.label + " checklist";
+    $("#dex-count").textContent = `${countIn(all, have)}/${all.length}`;
+    $("#dex-hint").textContent = `Tap ${cat.noun[0] === "item" ? "an item" : "a " + cat.noun[0]} to tick or untick it. Saved under your username and never reset.`
+      + (cat.id === "creatures" ? " Sorted by where they live." : "");
+    $("#dex-scan-hint").textContent = `Screenshot your ${cat.label} pages in the Omnidex and pick the images here. ${cat.label === "Miscellaneous" ? "Items" : cat.label} whose names can be read clearly are ticked for you. Anything the tracker isn't sure about stays unticked, so you can check it yourself. Your screenshots stay on this device.`;
+    $("#dex-search").placeholder = `Search ${cat.noun[1]}…`;
+    $("#dex-search-label").textContent = `Search ${cat.noun[1]}`;
     for (const b of document.querySelectorAll(".dex-filter .chip")) b.setAttribute("aria-pressed", b.dataset.filter === state.dexFilter);
 
     const q = window.PPDex.norm(state.dexQuery);
+    const keep = (n) => (state.dexFilter === "all" || (state.dexFilter === "have") === !!have[n]) &&
+      (!q || window.PPDex.norm(n).includes(q));
+    const tags = cat.tags || {};
     const wrap = $("#dex-groups"); wrap.replaceChildren();
     let shownAny = false;
-    for (const g of window.PP_CREATURES) {
-      const gHave = g.names.filter((n) => u.dex[n]).length;
-      const names = g.names.filter((n) =>
-        (state.dexFilter === "all" || (state.dexFilter === "have") === !!u.dex[n]) &&
-        (!q || window.PPDex.norm(n).includes(q)));
-      if (!names.length) continue;
-      shownAny = true;
-      const grid = el("div", { class: "dex-grid" });
-      for (const n of names) {
-        const on = !!u.dex[n];
-        grid.append(el("button", {
-          class: "dex-item" + (on ? " done" : ""), type: "button", "aria-pressed": on,
-          onclick: () => { setDex(n, !on); saveUser(); render(); },
-        }, el("span", { class: "check", "aria-hidden": "true" }, CHECK_SVG()), el("span", { class: "dex-name" }, n)));
+    for (const s of cat.sections) {
+      const groups = [];
+      for (const g of s.groups) {
+        const names = g.names.filter(keep);
+        if (!names.length) continue;
+        groups.push(el("section", { class: "dex-group" },
+          el("div", { class: "card-head" },
+            el(s.title ? "h5" : "h4", {}, g.icon ? el("span", { "aria-hidden": "true" }, g.icon + " ") : null, g.group),
+            el("span", { class: "badge" }, `${countIn(g.names, have)}/${g.names.length}`)),
+          el("div", { class: "dex-grid" }, names.map((n) => dexItem(n, have, tags[n])))));
       }
-      wrap.append(el("section", { class: "dex-group" },
+      if (!groups.length) continue;
+      shownAny = true;
+      if (!s.title) { wrap.append(...groups); continue; }
+      const sNames = s.groups.flatMap((g) => g.names);
+      wrap.append(el("section", { class: "dex-section" },
         el("div", { class: "card-head" },
-          el("h4", {}, el("span", { "aria-hidden": "true" }, g.icon + " "), g.group),
-          el("span", { class: "badge" }, `${gHave}/${g.names.length}`)),
-        grid));
+          el("h4", {}, s.icon ? el("span", { "aria-hidden": "true" }, s.icon + " ") : null, s.title),
+          el("span", { class: "badge" }, `${countIn(sNames, have)}/${sNames.length}`)),
+        s.note ? el("p", { class: "muted small dex-note" }, s.note) : null,
+        groups));
     }
     if (!shownAny) wrap.append(el("p", { class: "muted small dex-empty" },
-      state.dexFilter === "missing" && !q ? "🌟 You've found every creature!" : "No creatures match."));
+      state.dexFilter === "missing" && !q ? `🌟 You've found every ${cat.noun[0]}!` : `No ${cat.noun[1]} match.`));
 
     renderScanResult();
   }
@@ -280,14 +336,14 @@
     const box = $("#dex-result"), r = state.dexScan;
     box.hidden = !r;
     if (!r) return;
-    const u = state.user;
-    const pending = r.maybe.filter((m) => !u.dex[m.name]);
+    const cat = currentCat(), have = haveOf(state.user, cat.id);
+    const pending = r.maybe.filter((m) => !have[m.name]);
     const parts = [];
     if (r.ticked.length) {
-      parts.push(el("p", { class: "small" }, el("strong", {}, `✦ Ticked ${r.ticked.length} new creature${r.ticked.length === 1 ? "" : "s"}: `),
+      parts.push(el("p", { class: "small" }, el("strong", {}, `✦ Ticked ${r.ticked.length} new ${cat.noun[r.ticked.length === 1 ? 0 : 1]}: `),
         r.ticked.join(", ")));
     }
-    if (r.already) parts.push(el("p", { class: "small muted" }, `${r.already} creature${r.already === 1 ? " was" : "s were"} already ticked.`));
+    if (r.already) parts.push(el("p", { class: "small muted" }, `${plural(r.already, cat)} ${r.already === 1 ? "was" : "were"} already ticked.`));
     if (pending.length) {
       parts.push(el("p", { class: "small" }, el("strong", {}, "Not sure about these — "), "tick any you really have:"),
         el("div", { class: "maybe-list" }, pending.map((m) => el("button", {
@@ -296,7 +352,7 @@
         }, "＋ " + m.name))));
     }
     if (!r.ticked.length && !r.already && !pending.length) {
-      parts.push(el("p", { class: "small" }, "No creature names could be read. Try full-size screenshots of the Creatures pages where the names are visible — undiscovered \"???\" entries can't be identified."));
+      parts.push(el("p", { class: "small" }, `No ${cat.noun[0]} names could be read. Try full-size screenshots of the ${cat.label} pages where the names are visible — undiscovered "???" entries can't be identified.`));
     }
     if (r.failed) parts.push(el("p", { class: "small error" }, `${r.failed} image${r.failed === 1 ? "" : "s"} couldn't be read.`));
     parts.push(el("p", { class: "tiny muted" }, "Anything not listed here was left as it was — tick the rest yourself in the checklist below."));
@@ -306,17 +362,19 @@
   async function scanFiles(files) {
     if (!files.length || state.scanning) return;
     const status = $("#dex-status"), btn = $(".file-btn");
+    const cat = currentCat();
     state.scanning = true; btn.classList.add("busy"); status.hidden = false; status.classList.remove("error");
     try {
-      const r = await window.PPDex.scanImages(files, ALL_CREATURES, (m) => { status.textContent = m; });
-      const u = state.user;
-      const ticked = r.sure.filter((n) => !u.dex[n]);
+      const r = await window.PPDex.scanImages(files, OMNI_NAMES[cat.id], (m) => { status.textContent = m; });
+      const have = haveOf(state.user, cat.id);
+      const ticked = r.sure.filter((n) => !have[n]);
       const already = r.sure.length - ticked.length;
-      ticked.forEach((n) => setDex(n, true));
-      state.dexScan = { ticked, already, maybe: r.maybe, failed: r.failed };
-      saveUser(); render();
-      status.textContent = `Done — read ${files.length} screenshot${files.length === 1 ? "" : "s"}.`;
-      if (ticked.length) toast(`📖 Ticked ${ticked.length} creature${ticked.length === 1 ? "" : "s"}`);
+      ticked.forEach((n) => { have[n] = true; });
+      saveUser();
+      if (state.dexTab === cat.id) state.dexScan = { ticked, already, maybe: r.maybe, failed: r.failed };
+      render();
+      status.textContent = `Done — read ${files.length} screenshot${files.length === 1 ? "" : "s"} for ${cat.label}.`;
+      if (ticked.length) toast(`📖 Ticked ${plural(ticked.length, cat)}`);
     } catch (err) {
       status.textContent = err.message || "Something went wrong while reading the screenshots.";
       status.classList.add("error");
@@ -440,6 +498,16 @@
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     state.view = state.view === "daily" ? "dex" : "daily"; store.set(PREFIX + "view", state.view); render();
     $(`.tab[data-view="${state.view}"]`).focus();
+  });
+  $("#dex-tabs").addEventListener("keydown", (e) => {
+    const i = OMNI.findIndex((c) => c.id === state.dexTab);
+    let j = null;
+    if (e.key === "ArrowRight") j = (i + 1) % OMNI.length;
+    else if (e.key === "ArrowLeft") j = (i - 1 + OMNI.length) % OMNI.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = OMNI.length - 1;
+    if (j == null) return;
+    e.preventDefault(); switchDexTab(OMNI[j].id); $("#dex-tab-" + OMNI[j].id).focus();
   });
   $("#dex-files").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; scanFiles(f); });
   $("#dex-search").addEventListener("input", (e) => { state.dexQuery = e.target.value; renderDex(); });
