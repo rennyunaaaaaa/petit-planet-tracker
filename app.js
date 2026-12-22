@@ -382,7 +382,7 @@
   }
 
   // Long tabs fold into sections; creature areas get their own colour so it's clear where each spawns.
-  const COLLAPSIBLE = new Set(["creatures", "furniture", "clothing"]);
+  const COLLAPSIBLE = new Set(["creatures", "plants", "dishes", "furniture", "clothing"]);
   const AREAS = {
     "Hexia": { cls: "area-hexia", badge: "Hexia only" },
     "Taffeh": { cls: "area-taffeh", badge: "Taffeh only" },
