@@ -177,6 +177,15 @@
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
   }
 
+  const countEl = (done, total) => el("span", {
+    class: "count" + (total && done >= total ? " complete" : ""), title: `${done} of ${total} done`,
+  }, `${done}/${total}`);
+  function setCount(node, done, total) {
+    node.textContent = `${done}/${total}`;
+    node.classList.toggle("complete", total > 0 && done >= total);
+    node.title = `${done} of ${total} done`;
+  }
+
   // ---------- Render ----------
   function taskRow({ id, label, hint, until, checked, onToggle, editControl, hiddenTask }) {
     const input = el("input", { type: "checkbox", id: "t-" + id, "aria-label": label });
@@ -214,7 +223,7 @@
     $("#view-daily").hidden = state.view !== "daily";
     $("#view-dex").hidden = state.view !== "dex";
     renderDex();
-    $("#server").value = activeServer;
+    syncServerUI();
 
     $("#who").textContent = u.name;
     $("#avatar").textContent = u.name.charAt(0).toUpperCase();
@@ -241,9 +250,7 @@
         }));
       }
       groups.append(el("div", { class: "card" },
-        el("div", { class: "card-head" },
-          el("h3", {}, el("span", { class: "h-icon", "aria-hidden": "true" }, GROUP_ICONS[g.group] || "⭐"), g.group),
-          el("span", { class: "badge" }, `${doneN}/${shownN}`)),
+        el("div", { class: "card-head" }, el("h3", {}, g.group), countEl(doneN, shownN)),
         list));
     }
 
@@ -254,8 +261,7 @@
       const hidden = !!u.hidden["nb:" + n];
       const done = !hidden && !!u.nb[n];
       nbGrid.append(el("button", {
-        class: "nb" + (done ? " done" : ""), type: "button", "aria-pressed": done,
-        style: hidden ? "opacity:.4" : null,
+        class: "nb" + (done ? " done" : "") + (hidden ? " is-hidden" : ""), type: "button", "aria-pressed": done,
         title: state.edit ? (hidden ? "Show " : "Hide ") + n : n,
         onclick: () => {
           if (state.edit) { hidden ? delete u.hidden["nb:" + n] : (u.hidden["nb:" + n] = true); delete u.nb[n]; }
@@ -266,7 +272,7 @@
          el("span", { class: "nb-name" }, n)));
     }
     const shownNb = window.PP_NEIGHBOURS.filter((n) => !u.hidden["nb:" + n]);
-    $("#nb-count").textContent = `${shownNb.filter((n) => u.nb[n]).length}/${shownNb.length}`;
+    setCount($("#nb-count"), shownNb.filter((n) => u.nb[n]).length, shownNb.length);
 
     // Custom tasks
     const cl = $("#custom-list"); cl.replaceChildren();
@@ -289,7 +295,7 @@
     const frac = t.total ? t.done / t.total : 0;
     $("#ring-fg").style.strokeDashoffset = String(314.16 * (1 - frac));
     const s = streak(u);
-    $("#streak-line").textContent = s > 0 ? `🔥 ${s}-day streak` : "Finish everything today to start a streak ✦";
+    $("#streak-line").textContent = s > 0 ? `${s}-day streak` : "Finish today's list to start a streak";
     $("#all-done").hidden = !(t.total > 0 && t.done >= t.total);
   }
 
@@ -326,19 +332,17 @@
       return el("button", {
         class: "subtab", type: "button", role: "tab", id: "dex-tab-" + c.id, "aria-selected": on, tabindex: on ? 0 : -1,
         onclick: () => switchDexTab(c.id),
-      }, el("span", { class: "subtab-icon", "aria-hidden": "true" }, c.icon),
-         el("span", { class: "subtab-label" }, c.label),
+      }, el("span", { class: "subtab-label" }, c.label),
          el("span", { class: "subtab-count" }, `${countIn(all, haveOf(u, c.id))}/${all.length}`));
     }));
 
     const have = haveOf(u, cat.id), all = OMNI_NAMES[cat.id];
-    $("#dex-icon").textContent = cat.icon;
-    $("#dex-title").textContent = cat.label + " checklist";
-    $("#dex-count").textContent = `${countIn(all, have)}/${all.length}`;
-    $("#dex-hint").textContent = `Tap ${cat.noun[0] === "item" ? "an item" : "a " + cat.noun[0]} to tick or untick it. Saved under your username and never reset.`
-      + (cat.id === "creatures" ? " Sorted by where they live." : "");
-    $("#dex-scan-hint").textContent = `Screenshot your ${cat.label} pages in the Omnidex and pick the images here. ${cat.label === "Miscellaneous" ? "Items" : cat.label} whose names can be read clearly are ticked for you. Anything the tracker isn't sure about stays unticked, so you can check it yourself. Your screenshots stay on this device.`;
-    $("#dex-search").placeholder = `Search ${cat.noun[1]}…`;
+    $("#dex-title").textContent = cat.label;
+    setCount($("#dex-count"), countIn(all, have), all.length);
+    $("#dex-hint").textContent = (cat.id === "creatures" ? "Sorted by where they live. " : "")
+      + `Tap ${cat.noun[0] === "item" ? "an item" : "a " + cat.noun[0]} to tick it. Saved under your username and never reset.`;
+    $("#dex-scan-hint").textContent = `Pick screenshots of your ${cat.label} pages in the Omnidex. Names that can be read clearly are ticked for you, and anything uncertain is left for you to check. Screenshots stay on this device.`;
+    $("#dex-search").placeholder = `Search ${cat.noun[1]}`;
     $("#dex-search-label").textContent = `Search ${cat.noun[1]}`;
     for (const b of document.querySelectorAll(".dex-filter .chip")) b.setAttribute("aria-pressed", b.dataset.filter === state.dexFilter);
 
@@ -355,8 +359,7 @@
         if (!names.length) continue;
         groups.push(el("section", { class: "dex-group" },
           el("div", { class: "card-head" },
-            el(s.title ? "h5" : "h4", {}, g.icon ? el("span", { "aria-hidden": "true" }, g.icon + " ") : null, g.group),
-            el("span", { class: "badge" }, `${countIn(g.names, have)}/${g.names.length}`)),
+            el(s.title ? "h5" : "h4", {}, g.group), countEl(countIn(g.names, have), g.names.length)),
           el("div", { class: "dex-grid" }, names.map((n) => dexItem(n, have, tags[n])))));
       }
       if (!groups.length) continue;
@@ -364,14 +367,12 @@
       if (!s.title) { wrap.append(...groups); continue; }
       const sNames = s.groups.flatMap((g) => g.names);
       wrap.append(el("section", { class: "dex-section" },
-        el("div", { class: "card-head" },
-          el("h4", {}, s.icon ? el("span", { "aria-hidden": "true" }, s.icon + " ") : null, s.title),
-          el("span", { class: "badge" }, `${countIn(sNames, have)}/${sNames.length}`)),
+        el("div", { class: "card-head" }, el("h4", {}, s.title), countEl(countIn(sNames, have), sNames.length)),
         s.note ? el("p", { class: "muted small dex-note" }, s.note) : null,
         groups));
     }
     if (!shownAny) wrap.append(el("p", { class: "muted small dex-empty" },
-      state.dexFilter === "missing" && !q ? `🌟 You've found every ${cat.noun[0]}!` : `No ${cat.noun[1]} match.`));
+      state.dexFilter === "missing" && !q ? `You've found every ${cat.noun[0]}.` : `No ${cat.noun[1]} match.`));
 
     renderScanResult();
   }
@@ -384,12 +385,12 @@
     const pending = r.maybe.filter((m) => !have[m.name]);
     const parts = [];
     if (r.ticked.length) {
-      parts.push(el("p", { class: "small" }, el("strong", {}, `✦ Ticked ${r.ticked.length} new ${cat.noun[r.ticked.length === 1 ? 0 : 1]}: `),
+      parts.push(el("p", { class: "small" }, el("strong", {}, `Ticked ${r.ticked.length} new ${cat.noun[r.ticked.length === 1 ? 0 : 1]}: `),
         r.ticked.join(", ")));
     }
     if (r.already) parts.push(el("p", { class: "small muted" }, `${plural(r.already, cat)} ${r.already === 1 ? "was" : "were"} already ticked.`));
     if (pending.length) {
-      parts.push(el("p", { class: "small" }, el("strong", {}, "Not sure about these — "), "tick any you really have:"),
+      parts.push(el("p", { class: "small" }, el("strong", {}, "Not sure about these. "), "Tap any you really have:"),
         el("div", { class: "maybe-list" }, pending.map((m) => el("button", {
           class: "chip", type: "button", title: `Read as "${m.read}"`,
           onclick: () => { setDex(m.name, true); saveUser(); render(); },
@@ -399,7 +400,7 @@
       parts.push(el("p", { class: "small" }, `No ${cat.noun[0]} names could be read. Try full-size screenshots of the ${cat.label} pages where the names are visible — undiscovered "???" entries can't be identified.`));
     }
     if (r.failed) parts.push(el("p", { class: "small error" }, `${r.failed} image${r.failed === 1 ? "" : "s"} couldn't be read.`));
-    parts.push(el("p", { class: "tiny muted" }, "Anything not listed here was left as it was — tick the rest yourself in the checklist below."));
+    parts.push(el("p", { class: "tiny muted" }, "Anything not listed here was left as it was. Tick the rest yourself below."));
     box.replaceChildren(...parts);
   }
 
@@ -418,7 +419,7 @@
       if (state.dexTab === cat.id) state.dexScan = { ticked, already, maybe: r.maybe, failed: r.failed };
       render();
       status.textContent = `Done — read ${files.length} screenshot${files.length === 1 ? "" : "s"} for ${cat.label}.`;
-      if (ticked.length) toast(`📖 Ticked ${plural(ticked.length, cat)}`);
+      if (ticked.length) toast(`Ticked ${plural(ticked.length, cat)}`);
     } catch (err) {
       status.textContent = err.message || "Something went wrong while reading the screenshots.";
       status.classList.add("error");
@@ -426,8 +427,6 @@
       state.scanning = false; btn.classList.remove("busy");
     }
   }
-
-  const GROUP_ICONS = { "Log in": "🌙", "Footprints & story": "🧭", "Farm & home": "🌱", "Shops & cooking": "🛍️" };
 
   let lastPop = null;
   function commit(popId) {
@@ -440,7 +439,7 @@
       if (row?.classList.contains("done")) row.classList.add("pop");
     }
     const after = totals(state.user);
-    if (after.total && after.done === after.total && before.done !== after.done) toast("🌟 All done for today!");
+    if (after.total && after.done === after.total && before.done !== after.done) toast("All done for today");
   }
 
   // ---------- Views ----------
@@ -464,21 +463,107 @@
     tick(); // show this user's server and countdown straight away
   }
 
+  // ---------- Server menu (a styled listbox; native <select> menus can't be styled) ----------
+  const SERVER_IDS = Object.keys(SERVERS);
+  const utcLabel = (s) => `UTC${s.utc < 0 ? "−" : "+"}${Math.abs(s.utc)}`;
+  const localReset = (id) => new Date(nextReset(Date.now(), id)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  let menuActive = 0;
+
+  function syncServerUI() {
+    const s = SERVERS[activeServer];
+    if ($("#server-name").textContent !== s.label) $("#server-name").textContent = s.label;
+    $("#server-btn").setAttribute("aria-label", `Server: ${s.label}, ${utcLabel(s)}. Change server`);
+  }
+  function renderMenu() {
+    const menu = $("#server-list");
+    menu.replaceChildren(...SERVER_IDS.map((id, i) => {
+      const s = SERVERS[id], on = id === activeServer;
+      return el("li", {
+        role: "option", id: "server-opt-" + id, "aria-selected": on,
+        class: "menu-opt" + (i === menuActive ? " active" : ""),
+        onclick: () => chooseServer(id),
+        onpointermove: () => { if (menuActive !== i) { menuActive = i; highlightMenu(); } },
+      }, el("span", { class: "menu-check", "aria-hidden": "true" }, on ? CHECK_SVG() : null),
+         el("span", { class: "menu-text" },
+           el("span", { class: "menu-name" }, s.label),
+           el("span", { class: "menu-sub" }, `Resets ${localReset(id)} your time`)),
+         el("span", { class: "menu-utc" }, utcLabel(s)));
+    }));
+    highlightMenu();
+  }
+  function highlightMenu() {
+    const menu = $("#server-list");
+    [...menu.children].forEach((li, i) => li.classList.toggle("active", i === menuActive));
+    menu.setAttribute("aria-activedescendant", "server-opt-" + SERVER_IDS[menuActive]);
+  }
+  function placeMenu() {
+    const r = $("#server-btn").getBoundingClientRect(), menu = $("#server-list");
+    const w = Math.min(300, window.innerWidth - 16);
+    menu.style.width = w + "px";
+    menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+    menu.style.top = r.bottom + 6 + "px";
+  }
+  function openMenu() {
+    menuActive = SERVER_IDS.indexOf(activeServer);
+    renderMenu();
+    $("#server-list").hidden = false;
+    placeMenu();
+    $("#server-btn").setAttribute("aria-expanded", "true");
+    $("#server-list").focus();
+  }
+  function closeMenu(refocus = true) {
+    const menu = $("#server-list");
+    if (menu.hidden) return;
+    menu.hidden = true;
+    $("#server-btn").setAttribute("aria-expanded", "false");
+    if (refocus) $("#server-btn").focus();
+  }
+  function chooseServer(id) {
+    closeMenu();
+    if (id === activeServer) return;
+    setServer(id);
+    toast(`Using ${SERVERS[id].label} server time`);
+  }
+  function wireServerMenu() {
+    const btn = $("#server-btn"), menu = $("#server-list");
+    btn.addEventListener("click", () => (menu.hidden ? openMenu() : closeMenu()));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openMenu(); }
+    });
+    menu.addEventListener("keydown", (e) => {
+      const n = SERVER_IDS.length;
+      if (e.key === "ArrowDown") menuActive = (menuActive + 1) % n;
+      else if (e.key === "ArrowUp") menuActive = (menuActive - 1 + n) % n;
+      else if (e.key === "Home") menuActive = 0;
+      else if (e.key === "End") menuActive = n - 1;
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseServer(SERVER_IDS[menuActive]); return; }
+      else if (e.key === "Escape") { e.preventDefault(); closeMenu(); return; }
+      else if (e.key === "Tab") { closeMenu(false); return; }
+      else return;
+      e.preventDefault();
+      highlightMenu();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) closeMenu(false);
+    });
+    window.addEventListener("resize", () => closeMenu(false));
+    window.addEventListener("scroll", () => { if (!menu.hidden) placeMenu(); }, { passive: true });
+    syncServerUI();
+  }
+
   // ---------- Countdown & day rollover ----------
   const pad = (n) => String(n).padStart(2, "0");
   function tick() {
     const next = nextReset(), ms = Math.max(0, next - Date.now());
-    const sel = $("#server");
-    if (sel.value !== activeServer) sel.value = activeServer;
-    const local = new Date(next).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    const info = `06:00 ${SERVERS[activeServer].label} server time = ${local} your time`;
+    syncServerUI();
+    const info = `Resets at 06:00 server time, ${localReset(activeServer)} your time`;
     if ($("#reset-local").textContent !== info) {
       $("#reset-local").textContent = info;
-      $(".reset-pill").title = `Daily tasks reset every day at ${info}`;
+      $("#reset").title = `Daily tasks reset every day at 06:00 ${SERVERS[activeServer].label} server time (${localReset(activeServer)} your time)`;
     }
     const h = Math.floor(ms / HOUR), m = Math.floor((ms % HOUR) / 60e3), sec = Math.floor((ms % 60e3) / 1e3);
     $("#countdown").textContent = `${pad(h)}:${pad(m)}:${pad(sec)}`;
-    if (state.user && rollDay(state.user)) { saveUser(); render(); toast("☀️ A new day — your list has been reset"); }
+    if (state.user && rollDay(state.user)) { saveUser(); render(); toast("A new day: your list has been reset"); }
   }
 
   // ---------- Backup / move device ----------
@@ -498,7 +583,7 @@
       const name = state.user.name;
       state.user = Object.assign(blankUser(name), data.user, { name });
       ensureServer(state.user); migrateNames(state.user); rollDay(state.user); saveUser(); render(); tick();
-      $("#backup").close?.(); toast("✦ Progress imported");
+      $("#backup").close?.(); toast("Progress imported");
     } catch { err.textContent = "That code doesn't look right — copy the whole thing and try again."; err.hidden = false; }
   }
 
@@ -544,12 +629,7 @@
     toast("Code copied");
   });
   $("#do-import").addEventListener("click", doImport);
-  for (const [id, s] of Object.entries(SERVERS)) {
-    const h = Math.abs(s.utc);
-    $("#server").append(el("option", { value: id }, `${s.label} (UTC${s.utc < 0 ? "−" : "+"}${h})`));
-  }
-  $("#server").value = activeServer;
-  $("#server").addEventListener("change", (e) => { setServer(e.target.value); toast(`🌍 Using ${SERVERS[activeServer].label} server time`); });
+  wireServerMenu();
   for (const b of document.querySelectorAll(".tab")) {
     b.addEventListener("click", () => { state.view = b.dataset.view; store.set(PREFIX + "view", state.view); render(); });
   }

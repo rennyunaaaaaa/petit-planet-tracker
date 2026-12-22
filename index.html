@@ -42,16 +42,21 @@
     <div class="sky-inner">
       <p class="eyebrow">Petit Planet</p>
       <h1>Daily Tracker</h1>
-      <p class="tagline"><span>✦</span> a little checklist for your star-sea days <span>✦</span></p>
-      <div class="reset-pill">
-        <span class="moon-dot"></span>
-        <span>Resets in <strong id="countdown">--:--:--</strong></span>
-        <label class="server-pick">
-          <span class="sr-only">Your server</span>
-          <select id="server"></select>
-        </label>
+      <div class="reset" id="reset">
+        <div class="reset-part">
+          <span class="reset-label">Next reset in</span>
+          <strong class="reset-count" id="countdown">--:--:--</strong>
+        </div>
+        <button class="reset-part server-btn" id="server-btn" type="button"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="server-list">
+          <span class="reset-label">Server</span>
+          <span class="server-value">
+            <span id="server-name">Asia</span>
+            <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
       </div>
-      <p class="reset-local" id="reset-local" aria-live="off"></p>
+      <p class="reset-local" id="reset-local"></p>
     </div>
     <svg class="clouds" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 60 Q40 20 90 45 Q120 10 170 40 Q210 8 260 42 Q300 14 350 44 Q390 12 440 40 Q480 6 530 42 Q570 16 620 44 Q660 10 710 40 Q750 8 800 42 Q840 14 890 44 Q930 12 980 40 Q1020 6 1070 42 Q1110 16 1160 44 Q1200 10 1250 40 Q1290 8 1340 42 Q1380 18 1440 44 V90 H0 Z" fill="var(--paper)"/>
@@ -61,14 +66,13 @@
   <main id="app">
     <!-- ===== Username gate ===== -->
     <section id="gate" class="card gate" hidden>
-      <div class="gate-icon" aria-hidden="true">🌙</div>
-      <h2>Welcome, Star Watcher!</h2>
-      <p class="muted">Pick a username to keep your progress. No password — your checklist is saved on this device under that name.</p>
+      <h2>Welcome</h2>
+      <p class="muted">Choose a username to save your progress. There's no password: your checklist is kept on this device under that name.</p>
       <form id="gate-form" autocomplete="off">
         <label for="username" class="sr-only">Username</label>
         <input id="username" name="username" maxlength="24" placeholder="Your username" required
                pattern="[A-Za-z0-9 _\-.]{2,24}" title="2–24 letters, numbers, spaces, _ - ." />
-        <button class="btn primary" type="submit">Let's go ✦</button>
+        <button class="btn primary" type="submit">Continue</button>
       </form>
       <div id="known-users" class="known-users"></div>
     </section>
@@ -78,12 +82,15 @@
       <div class="card profile">
         <div class="avatar" id="avatar" aria-hidden="true"></div>
         <div class="profile-text">
-          <p class="muted small">Star Watcher</p>
           <h2 id="who"></h2>
-          <p class="small" id="streak-line"></p>
+          <p class="small muted" id="streak-line"></p>
+          <div class="profile-actions">
+            <button class="link-btn" id="open-backup" type="button">Move to another device</button>
+            <button class="link-btn" id="switch-user" type="button">Switch user</button>
+          </div>
         </div>
         <div class="ring-wrap" aria-live="polite">
-          <svg class="ring" viewBox="0 0 120 120">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
             <circle cx="60" cy="60" r="50" class="ring-bg"/>
             <circle cx="60" cy="60" r="50" class="ring-fg" id="ring-fg"/>
           </svg>
@@ -92,44 +99,43 @@
       </div>
 
       <div class="tabs" role="tablist" aria-label="Views">
-        <button class="tab" id="tab-daily" type="button" role="tab" data-view="daily" aria-controls="view-daily">📋 Daily</button>
-        <button class="tab" id="tab-dex" type="button" role="tab" data-view="dex" aria-controls="view-dex">📖 Omnidex</button>
+        <button class="tab" id="tab-daily" type="button" role="tab" data-view="daily" aria-controls="view-daily">Daily</button>
+        <button class="tab" id="tab-dex" type="button" role="tab" data-view="dex" aria-controls="view-dex">Omnidex</button>
       </div>
 
       <div id="view-daily" role="tabpanel" aria-labelledby="tab-daily">
-      <div class="toolbar">
-        <button class="chip" id="toggle-done" type="button" aria-pressed="false">Hide finished</button>
-        <button class="chip" id="toggle-edit" type="button" aria-pressed="false">Edit list</button>
-        <button class="chip" id="open-backup" type="button">Move to another device</button>
-        <button class="chip ghost" id="switch-user" type="button">Switch user</button>
-      </div>
-
-      <div id="groups"></div>
-
-      <div class="card neighbours">
-        <div class="card-head">
-          <h3><span class="h-icon">🎁</span> Chat &amp; gift neighbours</h3>
-          <span class="badge" id="nb-count">0/0</span>
+        <div class="list-tools">
+          <button class="chip" id="toggle-done" type="button" aria-pressed="false">Hide finished</button>
+          <button class="chip" id="toggle-edit" type="button" aria-pressed="false">Edit list</button>
         </div>
-        <p class="muted small">Once a day each. Tap a face when you've visited them.</p>
-        <div class="nb-grid" id="nb-grid"></div>
-      </div>
+        <p class="edit-hint">Hide anything you don't do: tap <b>−</b> next to a task, or tap a neighbour you haven't met. Hidden items don't count toward your total. Tap again to bring them back.</p>
 
-      <div class="card custom">
-        <div class="card-head">
-          <h3><span class="h-icon">✏️</span> My own tasks</h3>
+        <div id="groups"></div>
+
+        <div class="card neighbours">
+          <div class="card-head">
+            <h3>Neighbours</h3>
+            <span class="count" id="nb-count">0/0</span>
+          </div>
+          <p class="card-sub">Chat or give a gift once a day each. Tap someone once you've visited them.</p>
+          <div class="nb-grid" id="nb-grid"></div>
         </div>
-        <ul class="task-list" id="custom-list"></ul>
-        <form id="custom-form" class="custom-form" autocomplete="off">
-          <label for="custom-input" class="sr-only">New task</label>
-          <input id="custom-input" maxlength="80" placeholder="Add a daily task…" />
-          <button class="btn" type="submit">Add</button>
-        </form>
-      </div>
 
-      <div class="all-done" id="all-done" hidden>
-        <span>🌟</span> All done for today — rest well under the stars!
-      </div>
+        <div class="card custom">
+          <div class="card-head">
+            <h3>Your own tasks</h3>
+          </div>
+          <ul class="task-list" id="custom-list"></ul>
+          <form id="custom-form" class="custom-form" autocomplete="off">
+            <label for="custom-input" class="sr-only">New task</label>
+            <input id="custom-input" maxlength="80" placeholder="Add a daily task" />
+            <button class="btn" type="submit">Add</button>
+          </form>
+        </div>
+
+        <div class="all-done" id="all-done" hidden>
+          <strong>All done for today.</strong> Rest well, and see you after the reset.
+        </div>
       </div>
 
       <!-- ===== Omnidex ===== -->
@@ -137,12 +143,12 @@
         <div class="subtabs" id="dex-tabs" role="tablist" aria-label="Omnidex categories"></div>
 
         <div class="card scan">
-          <div class="card-head">
-            <h3><span class="h-icon">📷</span> Scan your Omnidex</h3>
-          </div>
-          <p class="muted small" id="dex-scan-hint"></p>
-          <div class="row">
-            <label class="btn primary file-btn">
+          <div class="scan-row">
+            <div class="scan-text">
+              <h3>Scan screenshots</h3>
+              <p class="card-sub" id="dex-scan-hint"></p>
+            </div>
+            <label class="btn file-btn">
               <input type="file" id="dex-files" accept="image/*" multiple class="sr-only" />
               Choose screenshots
             </label>
@@ -153,14 +159,14 @@
 
         <div class="card dex">
           <div class="card-head">
-            <h3><span class="h-icon" id="dex-icon" aria-hidden="true">📖</span> <span id="dex-title">Checklist</span></h3>
-            <span class="badge" id="dex-count">0/0</span>
+            <h3 id="dex-title">Checklist</h3>
+            <span class="count" id="dex-count">0/0</span>
           </div>
-          <p class="muted small" id="dex-hint"></p>
+          <p class="card-sub" id="dex-hint"></p>
           <div class="dex-tools">
             <label for="dex-search" class="sr-only" id="dex-search-label">Search</label>
-            <input id="dex-search" type="search" placeholder="Search…" autocomplete="off" />
-            <div class="toolbar dex-filter" role="group" aria-label="Show">
+            <input id="dex-search" type="search" placeholder="Search" autocomplete="off" />
+            <div class="segmented dex-filter" role="group" aria-label="Show">
               <button class="chip" type="button" data-filter="all">All</button>
               <button class="chip" type="button" data-filter="missing">Missing</button>
               <button class="chip" type="button" data-filter="have">Have</button>
@@ -172,16 +178,20 @@
     </section>
   </main>
 
+  <!-- ===== Server menu (outside the header so it isn't clipped) ===== -->
+  <ul class="menu" id="server-list" role="listbox" aria-label="Server" tabindex="-1" hidden></ul>
+
   <!-- ===== Backup dialog ===== -->
   <dialog id="backup">
     <form method="dialog" class="dialog-body">
       <h3>Move your progress</h3>
-      <p class="muted small">Progress lives in this browser. To use it on another phone or computer, copy this code, then paste it there after entering the same username.</p>
+      <p class="muted small">Your progress lives in this browser. To use it on another phone or computer, copy this code, open the tracker there with the same username, and paste it in.</p>
+      <label for="backup-code" class="field-label">Your code</label>
       <textarea id="backup-code" rows="4" readonly></textarea>
       <div class="row">
         <button class="btn" type="button" id="copy-code">Copy code</button>
       </div>
-      <label for="import-code" class="small">Paste a code from another device</label>
+      <label for="import-code" class="field-label">Paste a code from another device</label>
       <textarea id="import-code" rows="3" placeholder="Paste code here"></textarea>
       <p class="small error" id="import-error" hidden></p>
       <div class="row end">
@@ -192,9 +202,8 @@
   </dialog>
 
   <footer class="foot">
-    <p>Resets daily at 06:00 server time · Saved on this device only</p>
-    <p class="tiny">Omnidex lists compiled from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
-    <p class="tiny">Unofficial fan-made tool. Not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners.</p>
+    <p>Progress is saved on this device only.</p>
+    <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
