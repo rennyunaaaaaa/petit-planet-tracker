@@ -172,6 +172,32 @@
   state.dexTab = OMNI.some((c) => c.id === savedTab) ? savedTab : OMNI[0].id;
   const currentCat = () => OMNI.find((c) => c.id === state.dexTab);
 
+  // ---------- Motion helpers ----------
+  const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** Run fn after `ms` (straight away when the player prefers less motion). */
+  const later = (ms, fn) => (reduceMotion() ? (fn(), 0) : setTimeout(fn, ms));
+  const DIALOG_OUT = 180, MENU_OUT = 150, VIEW_OUT = 200;
+
+  function openDialog(d) {
+    clearTimeout(d._closing); d.classList.remove("closing");
+    if (typeof d.showModal === "function") { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
+  }
+  /** Fade the dialog out, then really close it. */
+  function closeDialog(d) {
+    if (!d.open || d.classList.contains("closing")) return;
+    d.classList.add("closing");
+    d._closing = later(DIALOG_OUT, () => {
+      d.classList.remove("closing");
+      if (typeof d.close === "function") d.close(); else d.removeAttribute("open");
+    });
+  }
+  function wireDialogs() {
+    for (const d of document.querySelectorAll("dialog")) {
+      d.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(d); }); // Esc
+      d.querySelector('form[method="dialog"]')?.addEventListener("submit", (e) => { e.preventDefault(); closeDialog(d); });
+    }
+  }
+
   function toast(msg) {
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
@@ -502,25 +528,47 @@
   }
 
   // ---------- Views ----------
+  // Switching between the welcome screen and the tracker fades one out, scrolls up, then fades the other in.
+  let viewSwap = 0;
+  const waitScrollTop = () => new Promise((done) => {
+    if (window.scrollY < 2 || reduceMotion()) { window.scrollTo(0, 0); return done(); }
+    const finish = () => { window.removeEventListener("scrollend", finish); clearTimeout(t); done(); };
+    const t = setTimeout(finish, 450);
+    window.addEventListener("scrollend", finish);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  async function swapView(showEls, hideEls, after) {
+    const id = ++viewSwap;
+    const leaving = hideEls.filter((n) => !n.hidden);
+    for (const n of [...showEls, ...hideEls]) n.classList.remove("view-in", "view-out");
+    if (leaving.length && !reduceMotion()) {
+      leaving.forEach((n) => n.classList.add("view-out"));
+      await Promise.all([new Promise((r) => setTimeout(r, VIEW_OUT)), waitScrollTop()]);
+      if (id !== viewSwap) return; // a newer switch took over
+    } else window.scrollTo(0, 0);
+    hideEls.forEach((n) => { n.hidden = true; n.classList.remove("view-out"); });
+    showEls.forEach((n) => { n.hidden = false; if (!reduceMotion()) n.classList.add("view-in"); });
+    after?.();
+    setTimeout(() => { if (id === viewSwap) showEls.forEach((n) => n.classList.remove("view-in")); }, 400);
+  }
   function showGate() {
     state.user = null;
     closeProfileMenu(false);
-    $("#tracker").hidden = true; $("#gate").hidden = false; $("#profile-btn").hidden = true;
     const known = $("#known-users"); known.replaceChildren();
     for (const name of store.get(PREFIX + "users") || []) {
       known.append(el("button", { class: "chip", type: "button", onclick: () => enter(name) }, name));
     }
     $("#username").value = "";
-    setTimeout(() => $("#username").focus(), 50);
+    swapView([$("#gate")], [$("#tracker"), $("#profile-btn")], () => $("#username").focus({ preventScroll: true }));
   }
   function enter(name) {
     if (!name || name.trim().length < 2) return;
     state.user = loadUser(name);
     saveUser();
-    $("#gate").hidden = true; $("#tracker").hidden = false; $("#profile-btn").hidden = false;
     state.edit = false; state.dexScan = null; $("#dex-status").hidden = true;
     render();
     tick(); // show this user's server and countdown straight away
+    swapView([$("#tracker"), $("#profile-btn")], [$("#gate")]);
   }
 
   // ---------- Profile menu (top right) ----------
@@ -537,20 +585,25 @@
     closeMenu(false);
     $("#menu-name").textContent = u.name;
     paintAvatar($("#menu-avatar"), u);
-    const menu = $("#profile-menu");
+    const menu = $("#profile-menu"), scrim = $("#profile-scrim");
+    clearTimeout(menu._closing); menu.classList.remove("closing"); scrim.classList.remove("closing");
     menu.hidden = false; placeProfileMenu();
-    $("#profile-scrim").hidden = false; document.body.classList.add("profile-open");
+    scrim.hidden = false; document.body.classList.add("profile-open");
     $("#profile-btn").setAttribute("aria-expanded", "true");
     const items = profileItems();
     (focusLast ? items[items.length - 1] : items[0]).focus();
   }
   function closeProfileMenu(refocus = true) {
-    const menu = $("#profile-menu");
-    if (menu.hidden) return;
-    menu.hidden = true;
-    $("#profile-scrim").hidden = true; document.body.classList.remove("profile-open");
+    const menu = $("#profile-menu"), scrim = $("#profile-scrim");
+    if (menu.hidden || menu.classList.contains("closing")) return;
+    menu.classList.add("closing"); scrim.classList.add("closing");
     $("#profile-btn").setAttribute("aria-expanded", "false");
     if (refocus) $("#profile-btn").focus();
+    menu._closing = later(MENU_OUT, () => {
+      menu.hidden = true; scrim.hidden = true;
+      menu.classList.remove("closing"); scrim.classList.remove("closing");
+      document.body.classList.remove("profile-open");
+    });
   }
   function profileAction(act) {
     closeProfileMenu(act !== "switch");
@@ -560,7 +613,8 @@
   }
   function wireProfileMenu() {
     const btn = $("#profile-btn"), menu = $("#profile-menu");
-    btn.addEventListener("click", () => (menu.hidden ? openProfileMenu() : closeProfileMenu()));
+    const shut = () => menu.hidden || menu.classList.contains("closing");
+    btn.addEventListener("click", () => (shut() ? openProfileMenu() : closeProfileMenu()));
     btn.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); openProfileMenu(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); openProfileMenu(true); }
@@ -632,6 +686,7 @@
     closeProfileMenu(false);
     menuActive = SERVER_IDS.indexOf(activeServer);
     renderMenu();
+    clearTimeout($("#server-list")._closing); $("#server-list").classList.remove("closing");
     $("#server-list").hidden = false;
     placeMenu();
     $("#server-btn").setAttribute("aria-expanded", "true");
@@ -639,10 +694,11 @@
   }
   function closeMenu(refocus = true) {
     const menu = $("#server-list");
-    if (menu.hidden) return;
-    menu.hidden = true;
+    if (menu.hidden || menu.classList.contains("closing")) return;
+    menu.classList.add("closing");
     $("#server-btn").setAttribute("aria-expanded", "false");
     if (refocus) $("#server-btn").focus();
+    menu._closing = later(MENU_OUT, () => { menu.hidden = true; menu.classList.remove("closing"); });
   }
   function chooseServer(id) {
     closeMenu();
@@ -652,7 +708,7 @@
   }
   function wireServerMenu() {
     const btn = $("#server-btn"), menu = $("#server-list");
-    btn.addEventListener("click", () => (menu.hidden ? openMenu() : closeMenu()));
+    btn.addEventListener("click", () => (menu.hidden || menu.classList.contains("closing") ? openMenu() : closeMenu()));
     btn.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openMenu(); }
     });
@@ -715,8 +771,7 @@
   function avatarError(msg) { const e = $("#avatar-error"); e.textContent = msg || ""; e.hidden = !msg; }
   function openAvatar() {
     avatarError(""); endCrop(); syncAvatarDialog();
-    const d = $("#avatar-dlg");
-    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+    openDialog($("#avatar-dlg"));
   }
   const loadImage = (file) => new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
@@ -843,8 +898,7 @@
     const avatar = getAvatar(state.user.name);
     $("#backup-code").value = encode({ app: "pptracker", user: state.user, ...(avatar ? { avatar } : {}) });
     $("#import-code").value = ""; $("#import-error").hidden = true;
-    const d = $("#backup");
-    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+    openDialog($("#backup"));
   }
   function doImport() {
     const err = $("#import-error"); err.hidden = true;
@@ -860,38 +914,158 @@
         catch { err.textContent = "Progress imported, but this browser had no room left for the profile picture."; err.hidden = false; }
       }
       ensureServer(state.user); migrateNames(state.user); rollDay(state.user); saveUser(); render(); tick();
-      if (err.hidden) { $("#backup").close?.(); toast("Progress imported"); }
+      if (err.hidden) { closeDialog($("#backup")); toast("Progress imported"); }
     } catch { err.textContent = "That code doesn't look right — copy the whole thing and try again."; err.hidden = false; }
   }
 
-  // ---------- Sky stars ----------
-  function drawStars() {
-    const c = $("#stars"), ctx = c.getContext("2d");
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = c.clientWidth, h = c.clientHeight;
-    c.width = w * dpr; c.height = h * dpr; ctx.scale(dpr, dpr);
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const stars = Array.from({ length: Math.round(w * h / 2600) }, () => ({
-      x: rnd() * w, y: rnd() * h, r: rnd() * 1.4 + .3, p: rnd() * Math.PI * 2, s: rnd() * .8 + .4, big: rnd() < .06,
-    }));
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const frame = (t) => {
-      ctx.clearRect(0, 0, w, h);
-      for (const st of stars) {
-        const a = .45 + .55 * Math.sin(st.p + t / 1000 * st.s);
-        ctx.globalAlpha = Math.max(.15, a);
-        ctx.fillStyle = st.big ? "#fff3c4" : "#ffffff";
-        if (st.big) {
-          const r = st.r * 3.2;
-          ctx.beginPath();
-          ctx.moveTo(st.x, st.y - r); ctx.quadraticCurveTo(st.x, st.y, st.x + r, st.y);
-          ctx.quadraticCurveTo(st.x, st.y, st.x, st.y + r); ctx.quadraticCurveTo(st.x, st.y, st.x - r, st.y);
-          ctx.quadraticCurveTo(st.x, st.y, st.x, st.y - r); ctx.fill();
-        } else { ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill(); }
+  // ---------- Sky: blinking stars, the odd shooting star, and planets that drift around ----------
+  function startSky() {
+    const sky = $(".sky"), c = $("#stars"), ctx = c.getContext("2d");
+    const reduce = reduceMotion();
+    let w = 0, h = 0, stars = [], blinks = [], shooting = null, nextShoot = 0;
+    let free = { x0: 0, x1: 0, y0: 0, y1: 0 };
+    // Each body wanders inside the empty part of the sky on slow, never-quite-repeating loops.
+    const bodies = [
+      { el: $(".planet"), fx: 1 / 83, fy: 1 / 37, px: 0.6, py: 1.9, band: [0, .62], spin: 4 },
+      { el: $(".moon"), fx: 1 / 97, fy: 1 / 53, px: 3.6, py: 0.2, band: [.55, 1.18], spin: 3 },
+      { el: $(".mini-a"), fx: 1 / 61, fy: 1 / 29, px: 2.2, py: 4.1, band: [0, .45], spin: 0 },
+      { el: $(".mini-b"), fx: 1 / 71, fy: 1 / 43, px: 5.1, py: 2.7, band: [.3, .8], spin: 0 },
+    ].filter((b) => b.el);
+    const wisp = $(".wisp");
+    const t0 = Math.random() * 1000; // a different sky each visit
+
+    /** Boxes of the title, clock and text (relative to the sky), so planets stay clear of anything you read. */
+    function textBoxes() {
+      const box = sky.getBoundingClientRect(), out = [];
+      for (const n of $(".sky-inner").children) {
+        if (n.hidden || !n.offsetParent) continue;
+        const r = document.createRange(); r.selectNodeContents(n);
+        for (const q of [r.getBoundingClientRect(), n.matches(".reset") ? n.getBoundingClientRect() : null]) {
+          if (q && q.width) out.push({ top: q.top - box.top, bottom: q.bottom - box.top, right: q.right - box.left });
+        }
       }
-      if (!reduce) requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
+      return out;
+    }
+    function layout() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = sky.clientWidth; h = sky.clientHeight;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      stars = Array.from({ length: Math.round(w * h / 2600) }, () => ({
+        x: rnd() * w, y: rnd() * h, r: rnd() * 1.4 + .3,
+        a: .35 + rnd() * .5, p: rnd() * Math.PI * 2, s: .15 + rnd() * .35, big: rnd() < .06,
+      }));
+      blinks = [];
+      const top = $(".topbar").getBoundingClientRect().bottom - sky.getBoundingClientRect().top;
+      free = { x0: 0, x1: w - 12, y0: Math.max(12, top + 6), y1: h - 44 };
+      const texts = textBoxes(), fh = free.y1 - free.y0;
+      for (const b of bodies) {
+        const r = b.el.getBoundingClientRect();
+        b.w = r.width; b.h = r.height; b.on = r.width > 0;
+        // Only text at this body's height pushes it right.
+        let yTop = free.y0 + fh * b.band[0], yBot = Math.min(h + b.h * .4, free.y0 + fh * b.band[1]);
+        // A short sky can't fit the band: let the body use the whole free height instead.
+        if (yBot - yTop < b.h) { yTop = free.y0; yBot = Math.max(free.y0 + b.h, b.band[1] > 1 ? h + b.h * .4 : free.y1); }
+        b.y0 = yTop; b.y1 = Math.max(yTop, yBot - b.h);
+        b.x0 = Math.max(16, ...texts.filter((q) => q.bottom > yTop && q.top < yBot).map((q) => q.right + 28));
+        // No room beside the text at this height: fade the body out rather than cover words.
+        b.room = free.x1 - b.x0 >= b.w;
+        b.el.style.opacity = b.room ? "" : "0";
+      }
+      if (wisp) { const r = wisp.getBoundingClientRect(); wisp._w = r.width; }
+    }
+
+    function drawStar(st, alpha, grow) {
+      ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
+      ctx.fillStyle = st.big ? "#fff3c4" : "#ffffff";
+      if (st.big || grow > 1.4) {
+        const r = st.r * (st.big ? 3.2 : 2.4) * grow;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y - r); ctx.quadraticCurveTo(st.x, st.y, st.x + r, st.y);
+        ctx.quadraticCurveTo(st.x, st.y, st.x, st.y + r); ctx.quadraticCurveTo(st.x, st.y, st.x - r, st.y);
+        ctx.quadraticCurveTo(st.x, st.y, st.x, st.y - r); ctx.fill();
+      } else { ctx.beginPath(); ctx.arc(st.x, st.y, st.r * grow, 0, Math.PI * 2); ctx.fill(); }
+    }
+    function drawShooting(now) {
+      if (!shooting) {
+        if (now < nextShoot) return;
+        const dir = Math.random() < .5 ? -1 : 1;
+        shooting = { x: w * (.15 + Math.random() * .7), y: h * (.05 + Math.random() * .3), dx: dir * (220 + Math.random() * 160), dy: 90 + Math.random() * 70, start: now, dur: 900 + Math.random() * 400 };
+      }
+      const p = (now - shooting.start) / shooting.dur;
+      if (p >= 1) { shooting = null; nextShoot = now + 9000 + Math.random() * 14000; return; }
+      const e = 1 - Math.pow(1 - p, 2), x = shooting.x + shooting.dx * e, y = shooting.y + shooting.dy * e;
+      const tail = .22, tx = x - shooting.dx * tail, ty = y - shooting.dy * tail;
+      const fade = Math.sin(Math.PI * p);
+      const g = ctx.createLinearGradient(tx, ty, x, y);
+      g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, `rgba(255,248,220,${.9 * fade})`);
+      ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${fade})`; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    function placeBodies(t) {
+      for (const b of bodies) {
+        if (!b.on || !b.room) continue;
+        const span = Math.max(0, free.x1 - b.x0 - b.w), half = span / 2;
+        const cx = b.x0 + b.w / 2 + half + half * Math.sin(t * b.fx * 2 * Math.PI + b.px);
+        const y0 = b.y0, y1 = b.y1;
+        const ty = (y0 + y1) / 2 + (y1 - y0) / 2 * Math.sin(t * b.fy * 2 * Math.PI + b.py);
+        const rot = b.spin * Math.sin(t / 9 + b.px);
+        b.el.style.transform = `translate3d(${(cx - b.w / 2).toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+      }
+      if (wisp && wisp._w) {
+        const span = w + wisp._w, x = ((t * 9) % span) - wisp._w;
+        const y = h * .42 + 6 * Math.sin(t / 7);
+        wisp.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
+    }
+
+    let running = false, last = 0;
+    function frame(now) {
+      if (!running) return;
+      const dt = Math.min(100, now - (last || now)); last = now;
+      const t = t0 + now / 1000;
+      ctx.clearRect(0, 0, w, h);
+      // About one blink a second for every hundred stars.
+      if (Math.random() < dt / 1000 * stars.length / 100) {
+        const st = stars[Math.floor(Math.random() * stars.length)];
+        if (!blinks.some((b) => b.st === st)) blinks.push({ st, start: now, dur: 500 + Math.random() * 700, dim: Math.random() < .3 });
+      }
+      const active = new Map();
+      blinks = blinks.filter((b) => {
+        const p = (now - b.start) / b.dur;
+        if (p >= 1) return false;
+        active.set(b.st, { k: Math.sin(Math.PI * p), dim: b.dim });
+        return true;
+      });
+      for (const st of stars) {
+        const shimmer = .06 * Math.sin(st.p + t * st.s); // barely there, so stars mostly hold still
+        const b = active.get(st);
+        if (!b) drawStar(st, st.a + shimmer, 1);
+        else if (b.dim) drawStar(st, (st.a + shimmer) * (1 - .9 * b.k), 1);
+        else drawStar(st, st.a + (1 - st.a) * b.k, 1 + .9 * b.k);
+      }
+      drawShooting(now);
+      placeBodies(t);
+      requestAnimationFrame(frame);
+    }
+    function drawStill() {
+      ctx.clearRect(0, 0, w, h);
+      for (const st of stars) drawStar(st, st.a, 1);
+      placeBodies(t0);
+    }
+    function start() { if (running || reduce) return; running = true; last = 0; nextShoot = performance.now() + 4000 + Math.random() * 6000; requestAnimationFrame(frame); }
+    function stop() { running = false; }
+
+    layout();
+    if (reduce) drawStill(); else start();
+    // Re-measure when the sky resizes, the title or clock moves, or the profile button appears.
+    const ro = new ResizeObserver(() => { layout(); if (reduce) drawStill(); });
+    for (const n of [sky, $(".sky-inner"), $(".topbar")]) ro.observe(n);
+    // Rest when the sky is scrolled out of view.
+    new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(sky);
+    return { layout };
   }
 
   // ---------- Wire up ----------
@@ -899,6 +1073,7 @@
   $("#toggle-done").addEventListener("click", () => { state.hideDone = !state.hideDone; store.set(PREFIX + "hideDone", state.hideDone); render(); });
   $("#toggle-edit").addEventListener("click", () => { state.edit = !state.edit; render(); });
   wireProfileMenu();
+  wireDialogs();
   $("#avatar-remove").addEventListener("click", removeAvatar);
   wireCrop();
   $("#avatar-file").addEventListener("change", async (e) => {
@@ -913,13 +1088,33 @@
   });
   $("#do-import").addEventListener("click", doImport);
   wireServerMenu();
-  for (const b of document.querySelectorAll(".tab")) {
-    b.addEventListener("click", () => { state.view = b.dataset.view; store.set(PREFIX + "view", state.view); render(); });
+  // Switching Daily / Omnidex fades the content out, glides back to the top, then fades the new view in.
+  let tabSwap = 0;
+  async function switchView(view) {
+    if (view === state.view) return;
+    const id = ++tabSwap, content = $(".content");
+    state.view = view; store.set(PREFIX + "view", view);
+    for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-selected", b.dataset.view === view);
+    content.classList.remove("view-in");
+    if (!reduceMotion()) {
+      content.classList.add("view-out");
+      await Promise.all([new Promise((r) => setTimeout(r, 160)), waitScrollTop()]);
+      if (id !== tabSwap) return;
+    } else window.scrollTo(0, 0);
+    content.classList.remove("view-out");
+    render();
+    if (!reduceMotion()) {
+      content.classList.add("view-in");
+      setTimeout(() => { if (id === tabSwap) content.classList.remove("view-in"); }, 400);
+    }
   }
+  for (const b of document.querySelectorAll(".tab")) b.addEventListener("click", () => switchView(b.dataset.view));
   $(".tabs").addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    state.view = state.view === "daily" ? "dex" : "daily"; store.set(PREFIX + "view", state.view); render();
-    $(`.tab[data-view="${state.view}"]`).focus();
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const view = state.view === "daily" ? "dex" : "daily";
+    $(`.tab[data-view="${view}"]`).focus();
+    switchView(view);
   });
   $("#dex-tabs").addEventListener("keydown", (e) => {
     const i = OMNI.findIndex((c) => c.id === state.dexTab);
@@ -965,12 +1160,14 @@
     const target = wide ? slot : $(".sky-inner");
     if ($("#reset").parentElement !== target) { closeMenu(false); target.append($("#reset"), $("#reset-local")); }
     slot.hidden = !wide;
+    window.__skyLayout?.();
   }
   sizePage(); placeClock();
   window.addEventListener("resize", sizePage);
   wideMq.addEventListener("change", placeClock);
 
-  drawStars();
+  const skyCtl = startSky();
+  window.__skyLayout = skyCtl.layout;
   const last = store.get(PREFIX + "last");
   if (last) enter(last); else showGate();
   tick(); setInterval(tick, 1000);
