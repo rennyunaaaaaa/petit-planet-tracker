@@ -173,9 +173,48 @@
   const currentCat = () => OMNI.find((c) => c.id === state.dexTab);
 
   // ---------- Motion helpers ----------
-  const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Follows the Display setting (Auto uses the device's reduce-motion setting).
+  const reduceMotion = () => document.documentElement.dataset.motion === "reduce";
   /** Run fn after `ms` (straight away when the player prefers less motion). */
   const later = (ms, fn) => (reduceMotion() ? (fn(), 0) : setTimeout(fn, ms));
+
+  // ---------- Display settings (theme and motion), saved per device ----------
+  const PREFS_KEY = "pptracker:prefs";
+  const darkMq = matchMedia("(prefers-color-scheme: dark)"), motionMq = matchMedia("(prefers-reduced-motion: reduce)");
+  const PREF_VALUES = { theme: ["system", "light", "dark"], motion: ["system", "reduce", "full"] };
+  function getPrefs() {
+    const p = store.get(PREFS_KEY) || {};
+    return {
+      theme: PREF_VALUES.theme.includes(p.theme) ? p.theme : "system",
+      motion: PREF_VALUES.motion.includes(p.motion) ? p.motion : "system",
+    };
+  }
+  function applyPrefs() {
+    const p = getPrefs(), root = document.documentElement;
+    const theme = p.theme === "system" ? (darkMq.matches ? "dark" : "light") : p.theme;
+    const motion = p.motion === "system" ? (motionMq.matches ? "reduce" : "full") : p.motion;
+    const motionChanged = root.dataset.motion !== motion;
+    root.dataset.theme = theme; root.dataset.motion = motion;
+    $('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0b1638" : "#1f3f8f");
+    for (const g of document.querySelectorAll("[data-pref]")) {
+      for (const b of g.querySelectorAll("[data-val]")) b.setAttribute("aria-pressed", b.dataset.val === p[g.dataset.pref]);
+    }
+    if (motionChanged) window.__skyMotion?.();
+  }
+  function setPref(key, val) {
+    store.set(PREFS_KEY, { ...getPrefs(), [key]: val });
+    applyPrefs();
+  }
+  function wirePrefs() {
+    darkMq.addEventListener?.("change", applyPrefs);
+    motionMq.addEventListener?.("change", applyPrefs);
+    for (const g of document.querySelectorAll("[data-pref]")) {
+      for (const b of g.querySelectorAll("[data-val]")) b.addEventListener("click", () => setPref(g.dataset.pref, b.dataset.val));
+    }
+    $("#foot-display").addEventListener("click", openDisplay);
+    applyPrefs();
+  }
+  function openDisplay() { applyPrefs(); openDialog($("#display-dlg")); }
   const DIALOG_OUT = 180, MENU_OUT = 150, VIEW_OUT = 200;
 
   function openDialog(d) {
@@ -246,6 +285,7 @@
       const on = b.dataset.view === state.view;
       b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
     }
+    $(".tabs").dataset.active = state.view; // moves the sliding highlight
     $("#view-daily").hidden = state.view !== "daily";
     $("#view-dex").hidden = state.view !== "dex";
     renderDex();
@@ -609,6 +649,7 @@
     closeProfileMenu(act !== "switch");
     if (act === "picture") openAvatar();
     else if (act === "backup") openBackup();
+    else if (act === "display") openDisplay();
     else if (act === "switch") { store.set(PREFIX + "last", null); showGate(); }
   }
   function wireProfileMenu() {
@@ -921,7 +962,7 @@
   // ---------- Sky: blinking stars, the odd shooting star, and planets that drift around ----------
   function startSky() {
     const sky = $(".sky"), c = $("#stars"), ctx = c.getContext("2d");
-    const reduce = reduceMotion();
+    let reduce = reduceMotion(), visible = true;
     let w = 0, h = 0, stars = [], blinks = [], shooting = null, nextShoot = 0;
     let free = { x0: 0, x1: 0, y0: 0, y1: 0 };
     // Each body wanders inside the empty part of the sky on slow, never-quite-repeating loops.
@@ -1053,9 +1094,9 @@
     function drawStill() {
       ctx.clearRect(0, 0, w, h);
       for (const st of stars) drawStar(st, st.a, 1);
-      placeBodies(t0);
+      placeBodies(t0 + performance.now() / 1000); // freeze where they are, so switching motion back on doesn't jump
     }
-    function start() { if (running || reduce) return; running = true; last = 0; nextShoot = performance.now() + 4000 + Math.random() * 6000; requestAnimationFrame(frame); }
+    function start() { if (running || reduce || !visible) return; running = true; last = 0; nextShoot = performance.now() + 4000 + Math.random() * 6000; requestAnimationFrame(frame); }
     function stop() { running = false; }
 
     layout();
@@ -1064,8 +1105,10 @@
     const ro = new ResizeObserver(() => { layout(); if (reduce) drawStill(); });
     for (const n of [sky, $(".sky-inner"), $(".topbar")]) ro.observe(n);
     // Rest when the sky is scrolled out of view.
-    new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(sky);
-    return { layout };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); }).observe(sky);
+    // The Display setting can switch motion on or off at any time.
+    function setMotion() { reduce = reduceMotion(); if (reduce) { stop(); drawStill(); } else start(); }
+    return { layout, setMotion };
   }
 
   // ---------- Wire up ----------
@@ -1074,6 +1117,7 @@
   $("#toggle-edit").addEventListener("click", () => { state.edit = !state.edit; render(); });
   wireProfileMenu();
   wireDialogs();
+  wirePrefs();
   $("#avatar-remove").addEventListener("click", removeAvatar);
   wireCrop();
   $("#avatar-file").addEventListener("change", async (e) => {
@@ -1095,6 +1139,7 @@
     const id = ++tabSwap, content = $(".content");
     state.view = view; store.set(PREFIX + "view", view);
     for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-selected", b.dataset.view === view);
+    $(".tabs").dataset.active = view; // slide the highlight now, while the content fades
     content.classList.remove("view-in");
     if (!reduceMotion()) {
       content.classList.add("view-out");
@@ -1168,6 +1213,13 @@
 
   const skyCtl = startSky();
   window.__skyLayout = skyCtl.layout;
+  window.__skyMotion = skyCtl.setMotion;
+  // On phones and tablets the Daily / Omnidex switch floats at the top while you scroll; give it a shadow once it's floating.
+  const viewTabs = $(".tabs");
+  const markStuck = () => viewTabs.classList.toggle("stuck", !wideMq.matches && viewTabs.offsetParent !== null
+    && viewTabs.getBoundingClientRect().top <= parseFloat(getComputedStyle(viewTabs).top) + 0.5 && window.scrollY > 0);
+  addEventListener("scroll", markStuck, { passive: true });
+  addEventListener("resize", markStuck);
   const last = store.get(PREFIX + "last");
   if (last) enter(last); else showGate();
   tick(); setInterval(tick, 1000);

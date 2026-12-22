@@ -11,6 +11,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <script>
+    /* Apply the saved theme and motion choice before the page paints, so it never flashes. */
+    (function () {
+      var p = {}; try { p = JSON.parse(localStorage.getItem("pptracker:prefs")) || {}; } catch (e) {}
+      var d = document.documentElement, mq = function (q) { return window.matchMedia && matchMedia(q).matches; };
+      d.dataset.theme = p.theme === "dark" || p.theme === "light" ? p.theme : (mq("(prefers-color-scheme: dark)") ? "dark" : "light");
+      d.dataset.motion = p.motion === "reduce" || p.motion === "full" ? p.motion : (mq("(prefers-reduced-motion: reduce)") ? "reduce" : "full");
+    })();
+  </script>
 </head>
 <body>
   <!-- ===== Sky header ===== -->
@@ -236,6 +245,7 @@
     </div>
     <button class="menu-item" type="button" role="menuitem" data-act="picture">Change profile picture</button>
     <button class="menu-item" type="button" role="menuitem" data-act="backup">Move to another device</button>
+    <button class="menu-item" type="button" role="menuitem" data-act="display">Display settings</button>
     <button class="menu-item" type="button" role="menuitem" data-act="switch">Switch user</button>
   </div>
 
@@ -312,8 +322,33 @@
     </form>
   </dialog>
 
+  <!-- ===== Display settings ===== -->
+  <dialog id="display-dlg" aria-labelledby="display-title">
+    <form method="dialog" class="dialog-body">
+      <h3 id="display-title">Display</h3>
+      <p class="muted small">These settings are saved on this device and apply to every username here.</p>
+      <span class="field-label" id="theme-label">Theme</span>
+      <div class="segmented" role="group" aria-labelledby="theme-label" data-pref="theme">
+        <button class="chip" type="button" data-val="system">Auto</button>
+        <button class="chip" type="button" data-val="light">Light</button>
+        <button class="chip" type="button" data-val="dark">Dark</button>
+      </div>
+      <p class="tiny muted">Auto follows your device's light or dark setting.</p>
+      <span class="field-label" id="motion-label">Motion</span>
+      <div class="segmented" role="group" aria-labelledby="motion-label" data-pref="motion">
+        <button class="chip" type="button" data-val="system">Auto</button>
+        <button class="chip" type="button" data-val="reduce">Reduced</button>
+        <button class="chip" type="button" data-val="full">Full</button>
+      </div>
+      <p class="tiny muted">Reduced stops the drifting sky, twinkling and shooting stars, and the fades and slides between screens. Auto follows your device's reduce-motion setting.</p>
+      <div class="row end">
+        <button class="btn primary" value="close">Done</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="foot">
-    <p>Progress is saved on this device only.</p>
+    <p>Progress is saved on this device only. <button class="link-btn" type="button" id="foot-display">Display settings</button></p>
     <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
   </footer>
 
