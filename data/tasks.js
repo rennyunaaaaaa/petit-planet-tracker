@@ -3,7 +3,7 @@
 // `id` must stay unique and should never be reused (saved progress is keyed by it).
 // Optional `until`: "YYYY-MM-DD" — the task hides itself after that date (for seasonal events).
 
-window.PP_TASKS = [
+export const TASKS = [
   {
     group: "Log in",
     items: [
@@ -46,13 +46,13 @@ window.PP_TASKS = [
 ];
 
 // Neighbours you can talk to / give a gift once a day each (official English names).
-window.PP_NEIGHBOURS = [
+export const NEIGHBOURS = [
   "Yunguo", "Isaki", "Dorjelang", "Manna", "Heyu",
   "Harpeno", "Msafiri", "Tika", "Medowlyn", "Rebella",
 ];
 
 // Old neighbour name → new name, so saved ticks and hidden settings carry over after a rename.
-window.PP_RENAMED = {
+export const RENAMED_NEIGHBOURS = {
   Yunka: "Yunguo", Dojero: "Dorjelang", Maana: "Manna", Hoyui: "Heyu",
   Saphir: "Msafiri", Madeline: "Medowlyn", Rivera: "Rebella",
 };

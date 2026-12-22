@@ -111,6 +111,11 @@
   </header>
 
   <main id="app">
+    <section id="file-note" class="card gate" hidden>
+      <h2>Open this from a web server</h2>
+      <p class="muted">Browsers won't run this page straight from a file. In this folder, run <code>python -m http.server</code>, then open <code>localhost:8000</code>.</p>
+    </section>
+
     <!-- ===== Username gate ===== -->
     <section id="gate" class="card gate" hidden>
       <h2>Welcome</h2>
@@ -154,85 +159,96 @@
       </aside>
 
       <div class="content">
-
-      <div id="view-daily" role="tabpanel" aria-labelledby="tab-daily">
-        <div class="list-tools">
-          <button class="chip" id="toggle-done" type="button" aria-pressed="false">Hide finished</button>
-          <button class="chip" id="toggle-edit" type="button" aria-pressed="false">Edit list</button>
-        </div>
-        <p class="edit-hint">Hide anything you don't do: tap <b>−</b> next to a task, or tap a neighbour you haven't met. Hidden items don't count toward your total. Tap again to bring them back.</p>
-
-        <div class="daily-cols">
-        <div id="groups"></div>
-
-        <div class="card neighbours">
-          <div class="card-head">
-            <h3>Neighbours</h3>
-            <span class="count" id="nb-count">0/0</span>
+        <div id="view-daily" role="tabpanel" aria-labelledby="tab-daily">
+          <div class="list-tools">
+            <button class="chip" id="toggle-done" type="button" aria-pressed="false">Hide finished</button>
+            <button class="chip" id="toggle-edit" type="button" aria-pressed="false">Edit list</button>
           </div>
-          <p class="card-sub">Chat or give a gift once a day each. Tap someone once you've visited them.</p>
-          <div class="nb-grid" id="nb-grid"></div>
-        </div>
-
-        <div class="card custom">
-          <div class="card-head">
-            <h3>Your own tasks</h3>
-          </div>
-          <ul class="task-list" id="custom-list"></ul>
-          <form id="custom-form" class="custom-form" autocomplete="off">
-            <label for="custom-input" class="sr-only">New task</label>
-            <input id="custom-input" maxlength="80" placeholder="Add a daily task" />
-            <button class="btn" type="submit">Add</button>
-          </form>
-        </div>
-        </div>
-
-        <div class="all-done" id="all-done" hidden>
-          <strong>All done for today.</strong> Rest well, and see you after the reset.
-        </div>
-      </div>
-
-      <!-- ===== Omnidex ===== -->
-      <div id="view-dex" role="tabpanel" aria-labelledby="tab-dex" hidden>
-        <div class="subtabs" id="dex-tabs" role="tablist" aria-label="Omnidex categories"></div>
-
-        <div class="card scan">
-          <div class="scan-row">
-            <div class="scan-text">
-              <h3>Scan screenshots</h3>
-              <p class="card-sub" id="dex-scan-hint"></p>
-            </div>
-            <label class="btn file-btn">
-              <input type="file" id="dex-files" accept="image/*" multiple class="sr-only" />
-              Choose screenshots
-            </label>
-          </div>
-          <p class="small dex-status" id="dex-status" aria-live="polite" hidden></p>
-          <div class="dex-result" id="dex-result" hidden></div>
-        </div>
-
-        <div class="card dex">
-          <div class="card-head">
-            <h3 id="dex-title">Checklist</h3>
-            <span class="count" id="dex-count">0/0</span>
-          </div>
-          <p class="card-sub" id="dex-hint"></p>
-          <div class="dex-tools">
-            <label for="dex-search" class="sr-only" id="dex-search-label">Search</label>
-            <input id="dex-search" type="search" placeholder="Search" autocomplete="off" />
-            <div class="segmented dex-filter" role="group" aria-label="Show">
-              <button class="chip" type="button" data-filter="all">All</button>
-              <button class="chip" type="button" data-filter="missing">Missing</button>
-              <button class="chip" type="button" data-filter="have">Have</button>
+          <div class="tip" id="edit-tip" hidden>
+            <p><strong>New here?</strong> This is the full daily list. Use <b>Edit list</b> to hide anything you don't do,
+              or tap the moon on a task to skip it just for today, so a task you can't do won't break your streak.</p>
+            <div class="row">
+              <button class="btn primary" type="button" id="tip-edit">Edit list</button>
+              <button class="btn ghost" type="button" id="tip-dismiss">Got it</button>
             </div>
           </div>
-          <div class="dex-bulk" id="dex-bulk" hidden>
-            <button class="link-btn" id="dex-expand" type="button">Expand all</button>
-            <button class="link-btn" id="dex-collapse" type="button">Collapse all</button>
+          <p class="edit-hint">Hide anything you don't do: tap <b>−</b> next to a task, or tap a neighbour you haven't met. Hidden items don't count toward your total. Tap again to bring them back.</p>
+
+          <div class="daily-cols">
+            <div id="groups"></div>
+
+            <div class="card neighbours">
+              <div class="card-head">
+                <h3>Neighbours</h3>
+                <span class="count" id="nb-count">0/0</span>
+              </div>
+              <p class="card-sub">Chat or give a gift once a day each. Tap someone once you've visited them.</p>
+              <div class="nb-grid" id="nb-grid"></div>
+            </div>
+
+            <div class="card custom">
+              <div class="card-head">
+                <h3>Your own tasks</h3>
+              </div>
+              <ul class="task-list" id="custom-list"></ul>
+              <form id="custom-form" class="custom-form" autocomplete="off">
+                <label for="custom-input" class="sr-only">New task</label>
+                <input id="custom-input" maxlength="80" placeholder="Add a daily task" />
+                <button class="btn" type="submit">Add</button>
+              </form>
+            </div>
           </div>
-          <div id="dex-groups"></div>
+
+          <div class="all-done" id="all-done" hidden>
+            <strong>All done for today.</strong> Rest well, and see you after the reset.
+          </div>
         </div>
-      </div>
+
+        <!-- ===== Omnidex ===== -->
+        <div id="view-dex" role="tabpanel" aria-labelledby="tab-dex" hidden>
+          <div class="subtabs" id="dex-tabs" role="tablist" aria-label="Omnidex categories"></div>
+
+          <!-- A quiet tip; once closed, the Scan button by the search box opens the same dialog. -->
+          <div class="scan-tip" id="scan-tip" hidden>
+            <button class="scan-tip-open" id="scan-tip-open" type="button" aria-haspopup="dialog">
+              <span class="scan-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-4.5-4.5L7 20"/></svg></span>
+              <span class="scan-tip-body">
+                <strong>Scan screenshots</strong>
+                <span class="scan-tip-sub" id="scan-tip-text"></span>
+              </span>
+              <svg class="scan-tip-go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="icon-btn scan-tip-close" id="scan-tip-close" type="button" aria-label="Hide this tip" title="Hide">×</button>
+          </div>
+
+          <div class="card dex">
+            <div class="card-head">
+              <h3 id="dex-title">Checklist</h3>
+              <span class="count" id="dex-count">0/0</span>
+            </div>
+            <p class="card-sub" id="dex-hint"></p>
+            <div class="dex-tools">
+              <div class="dex-search-row">
+                <label for="dex-search" class="sr-only" id="dex-search-label">Search</label>
+                <input id="dex-search" type="search" placeholder="Search" autocomplete="off" />
+                <button class="btn scan-btn" id="scan-btn" type="button" aria-haspopup="dialog" aria-label="Scan screenshots" title="Scan screenshots" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-4.5-4.5L7 20"/></svg>
+                  Scan
+                </button>
+              </div>
+              <div class="segmented dex-filter" role="group" aria-label="Show">
+                <button class="chip" type="button" data-filter="all">All</button>
+                <button class="chip" type="button" data-filter="missing">Missing</button>
+                <button class="chip" type="button" data-filter="have">Have</button>
+              </div>
+            </div>
+            <div class="dex-bulk" id="dex-bulk" hidden>
+              <button class="link-btn" id="dex-expand" type="button">Expand all</button>
+              <button class="link-btn" id="dex-collapse" type="button">Collapse all</button>
+            </div>
+            <div id="dex-groups"></div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -318,6 +334,13 @@
       <label for="import-code" class="field-label">Paste a code from another device</label>
       <textarea id="import-code" rows="3" placeholder="Paste code here"></textarea>
       <p class="small error" id="import-error" hidden></p>
+      <div class="import-confirm" id="import-confirm" role="alert" hidden>
+        <p class="small" id="import-confirm-text"></p>
+        <div class="row end">
+          <button class="btn ghost" type="button" id="import-cancel">Cancel</button>
+          <button class="btn danger" type="button" id="import-replace">Replace progress</button>
+        </div>
+      </div>
       <div class="row end">
         <button class="btn ghost" value="close">Close</button>
         <button class="btn primary" type="button" id="do-import">Import</button>
@@ -350,16 +373,62 @@
     </form>
   </dialog>
 
+  <!-- ===== Scan screenshots ===== -->
+  <dialog id="scan-dlg" aria-labelledby="scan-title">
+    <form method="dialog" class="dialog-body">
+      <h3 id="scan-title">Scan screenshots</h3>
+      <p class="muted small" id="scan-intro"></p>
+      <div class="scan-drop" id="scan-drop">
+        <span class="scan-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-4.5-4.5L7 20"/></svg></span>
+        <label class="btn primary file-btn" id="scan-pick">
+          <input type="file" id="scan-files" accept="image/*" multiple class="sr-only" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+          Choose screenshots
+        </label>
+        <span class="tiny scan-drop-note">or drop them here</span>
+      </div>
+      <p class="small scan-status" id="scan-status" aria-live="polite" hidden></p>
+      <div class="scan-result" id="scan-result" hidden></div>
+      <div class="row end">
+        <button class="btn ghost" value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dish-dlg" aria-labelledby="dish-title">
+    <form method="dialog" class="dialog-body">
+      <p class="dish-kind" id="dish-kind"></p>
+      <h3 id="dish-title"></h3>
+      <button class="dish-have" id="dish-have" type="button" aria-pressed="false">
+        <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        In my Omnidex
+      </button>
+      <dl class="dish-facts" id="dish-facts"></dl>
+      <span class="field-label">Ingredients</span>
+      <p class="dish-slots" id="dish-slots"></p>
+      <span class="field-label">How to get the recipe</span>
+      <p class="small" id="dish-how"></p>
+      <div class="row end dish-foot">
+        <a class="link-btn" id="dish-link" target="_blank" rel="noopener">All ingredient options ↗</a>
+        <button class="btn ghost" value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="foot">
     <p>Progress is saved on this device only.</p>
-    <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
+    <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists and recipes from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
   </footer>
 
+  <button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="tasks.js"></script>
-  <script src="omnidex.js"></script>
-  <script src="dex.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
+  <script>
+    // The tracker is made of JavaScript modules, which browsers only run from a web server.
+    if (location.protocol === "file:") document.getElementById("file-note").hidden = false;
+  </script>
 </body>
 </html>

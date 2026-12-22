@@ -1,0 +1,23 @@
+// What the page is showing right now, and render(), which redraws the tracker from it.
+import { OMNIDEX } from "../data/omnidex.js";
+import { store, KEYS } from "./store.js";
+import { keepFocus } from "./ui.js";
+
+const savedTab = store.get(KEYS.dexTab);
+
+export const state = {
+  user: null,     // the signed-in user's saved progress (see user.js), or null on the welcome screen
+  edit: false,    // "Edit list" mode on the daily list
+  hideDone: store.get(KEYS.hideDone) === true,
+  view: store.get(KEYS.view) === "dex" ? "dex" : "daily",
+  dexTab: OMNIDEX.some((c) => c.id === savedTab) ? savedTab : OMNIDEX[0].id,
+  dexFilter: "all", // "all", "missing" or "have"
+  dexQuery: "",
+  scan: null,     // the latest screenshot scan: { tab, status, error?, result? } (see scan.js)
+  scanning: false,
+};
+
+// Each part of the tracker registers how to draw itself; render() redraws them all after a change.
+const renderers = [];
+export const addRenderer = (draw) => renderers.push(draw);
+export const render = () => keepFocus(() => renderers.forEach((draw) => draw()));

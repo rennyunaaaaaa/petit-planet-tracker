@@ -7,8 +7,13 @@ A cosy, unofficial daily checklist for *Petit Planet*.
   Asia UTC+8, TW/HK/MO UTC+8); it's guessed from your time zone the first time and saved per username.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
+- **Not today** – tap the moon on a task you can't do today (say, no snow for snowmen) and it drops out of
+  today's total, so it won't break your streak. It's back after the next reset.
+- Ticked something by mistake? When a tick makes an item disappear (a filter or *Hide finished*), an **Undo**
+  appears for a few seconds. Scans can be undone the same way.
 - **Profile menu** (your name and picture, top right) holds Change profile picture, Move to another device
-  (a code you paste on another phone/computer) and Switch user. It floats with you as you scroll.
+  (a code you paste on another phone/computer) and Switch user. It floats with you as you scroll. Importing a
+  code asks first, because it replaces that username's progress.
 - **Fits any screen** – on computers the progress ring and tabs sit in a sidebar and the daily cards use two
   columns when there's room; on phones it's a single column.
 - **Display settings** – the floating gear at the top left: choose a light or dark theme and reduced or full motion.
@@ -22,6 +27,8 @@ A cosy, unofficial daily checklist for *Petit Planet*.
   Furniture, Clothing and Miscellaneous items. Upload screenshots of an Omnidex category and the names that
   can be read are ticked for you; anything uncertain is left unticked (close matches are offered as
   suggestions). Tick the rest by hand. Saved per username, never reset.
+  Drag screenshots onto the scan box on a computer. Search also tells you if a name is in another category
+  ("Found in Miscellaneous"), and in long lists the headings stay at the top, with a back-to-top button.
 
 ## How saving works
 

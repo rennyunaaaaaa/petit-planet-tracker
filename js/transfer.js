@@ -1,0 +1,93 @@
+// Moving to another device: a code holding this user's progress (and picture) to copy, and a box
+// to paste one into. Pasting a code checks it first and asks before replacing anything.
+import { $, el } from "./dom.js";
+import { state, render } from "./state.js";
+import { normalise } from "./store.js";
+import { blankUser, ensureServer, migrateNames, rollDay, saveUser } from "./user.js";
+import { toast, openDialog, closeDialog } from "./ui.js";
+import { getAvatar, saveAvatar, isAvatarData } from "./avatar.js";
+import { tick } from "./clock.js";
+
+const BAD_CODE = "That code doesn't look right — copy the whole thing and try again.";
+// The code is base64 JSON: { app: "pptracker", user, avatar? }.
+const encode = (data) => btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+const decode = (code) => JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+
+export function openBackup() {
+  const avatar = getAvatar(state.user.name);
+  $("#backup-code").value = encode({ app: "pptracker", user: state.user, ...(avatar ? { avatar } : {}) });
+  $("#import-code").value = "";
+  showError("");
+  cancelImport();
+  openDialog($("#backup"));
+}
+
+function showError(msg) {
+  const box = $("#import-error");
+  box.textContent = msg;
+  box.hidden = !msg;
+}
+
+// The first press checks the code and asks; "Replace progress" then does it.
+let pending = null;
+function cancelImport() {
+  pending = null;
+  $("#import-confirm").hidden = true;
+  $("#do-import").hidden = false;
+}
+
+function checkCode() {
+  showError("");
+  let data;
+  try {
+    data = decode($("#import-code").value);
+    if (data.app !== "pptracker" || !data.user || typeof data.user !== "object") throw new Error();
+    if (data.avatar != null && !isAvatarData(data.avatar)) throw new Error();
+  } catch {
+    return showError(BAD_CODE);
+  }
+  pending = data;
+  const name = state.user.name, from = typeof data.user.name === "string" ? data.user.name.trim() : "";
+  $("#import-confirm-text").replaceChildren(
+    "This replaces ", el("strong", {}, name), "'s progress on this device (ticked tasks, streak, Omnidex and your own tasks) with the progress in the code",
+    ...(from && normalise(from) !== normalise(name) ? [", which came from ", el("strong", {}, from)] : []),
+    ". This can't be undone.");
+  $("#do-import").hidden = true;
+  $("#import-confirm").hidden = false;
+  $("#import-replace").focus();
+}
+
+function replaceProgress() {
+  const data = pending;
+  if (!data) return;
+  cancelImport();
+  try {
+    const name = state.user.name; // the progress moves to this username, whatever it was called before
+    state.user = Object.assign(blankUser(name), data.user, { name });
+    // A code without a picture leaves the current one alone.
+    if (data.avatar) {
+      try { saveAvatar(name, data.avatar); } catch { showError("Progress imported, but this browser had no room left for the profile picture."); }
+    }
+    ensureServer(state.user);
+    migrateNames(state.user);
+    rollDay(state.user);
+    saveUser();
+    render();
+    tick();
+    if ($("#import-error").hidden) { closeDialog($("#backup")); toast("Progress imported"); }
+  } catch {
+    showError(BAD_CODE);
+  }
+}
+
+export function initTransfer() {
+  $("#copy-code").addEventListener("click", async () => {
+    const box = $("#backup-code");
+    try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand?.("copy"); }
+    toast("Code copied");
+  });
+  $("#do-import").addEventListener("click", checkCode);
+  $("#import-replace").addEventListener("click", replaceProgress);
+  $("#import-cancel").addEventListener("click", () => { cancelImport(); $("#do-import").focus(); });
+  $("#import-code").addEventListener("input", () => { if (pending) cancelImport(); });
+}

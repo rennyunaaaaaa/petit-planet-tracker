@@ -1,0 +1,187 @@
+// The daily list (built-in tasks, neighbours, your own tasks) and today's progress ring.
+import { TASKS, NEIGHBOURS } from "../data/tasks.js";
+import { $, el, checkIcon, moonIcon, colourFor } from "./dom.js";
+import { state, render, addRenderer } from "./state.js";
+import { store, KEYS } from "./store.js";
+import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak } from "./user.js";
+import { toast, undoToast, countEl, setCount } from "./ui.js";
+
+const RING = 314.16; // the progress ring's circumference (2π × 50)
+
+export function streakText(u) {
+  const days = streak(u);
+  return days > 0 ? `${days}-day streak` : "Finish today's list to start a streak";
+}
+
+/** Save a change to the daily list and redraw. `popId` makes that task's tick bounce. */
+function commit(popId) {
+  const before = totals(state.user);
+  saveUser();
+  render();
+  if (popId) {
+    const row = document.getElementById("t-" + popId)?.closest(".task");
+    if (row?.classList.contains("done")) row.classList.add("pop");
+  }
+  const after = totals(state.user);
+  if (after.total && after.done === after.total && before.done !== after.done) toast("All done for today");
+}
+
+/** One row: a checkbox with its label and hint, the moon ("Not today") button, and the edit button. */
+function taskRow({ id, label, hint, until, checked, onToggle, editControl, hiddenTask, skipped, onSkip }) {
+  const input = el("input", { type: "checkbox", id: "t-" + id, "aria-label": label + (skipped ? " (not today)" : ""), "data-fk": "task:" + id });
+  input.checked = checked;
+  const skipBtn = onSkip && el("button", {
+    class: "icon-btn skip-btn", type: "button", "aria-pressed": !!skipped, "data-fk": "skip:" + id,
+    title: skipped ? "Put back on today's list" : "Not today",
+    "aria-label": (skipped ? "Put back on today's list: " : "Not today: ") + label,
+    onclick: () => onSkip(!skipped),
+  }, moonIcon());
+  const li = el("li", { class: "task" + (checked ? " done" : "") + (hiddenTask ? " hidden-task" : "") + (skipped ? " skipped" : "") },
+    el("label", { for: "t-" + id, class: "check", "aria-hidden": "true" }, checkIcon()),
+    input,
+    el("div", { class: "task-text" },
+      el("span", { class: "task-label" }, label,
+        until && el("span", { class: "season" }, "Seasonal"),
+        skipped && el("span", { class: "skip-tag" }, "Not today")),
+      hint && el("span", { class: "task-hint" }, hint)),
+    skipBtn,
+    editControl);
+  // The whole row is the tap target; editing turns ticking off.
+  const toggle = () => { if (!state.edit) onToggle(!li.classList.contains("done")); };
+  li.addEventListener("click", (e) => { if (e.target.closest(".icon-btn")) return; e.preventDefault(); toggle(); });
+  input.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+  li.tabIndex = -1;
+  return li;
+}
+
+function drawGroups(u) {
+  const cards = [];
+  for (const g of TASKS) {
+    const items = g.items.filter((t) => isActive(t, u.day) && (state.edit || !u.hidden[t.id]));
+    if (!items.length) continue;
+    const counted = items.filter((t) => !u.hidden[t.id] && !isSkipped(u, t.id));
+    const list = el("ul", { class: "task-list" }, items.map((t) => {
+      const hidden = !!u.hidden[t.id];
+      return taskRow({
+        id: t.id, label: t.label, hint: t.hint, until: t.until, checked: !hidden && !!u.done[t.id], hiddenTask: hidden,
+        skipped: !hidden && isSkipped(u, t.id),
+        onSkip: state.edit || hidden ? null : (on) => { setSkip(u, t.id, on); if (on) delete u.done[t.id]; commit(); },
+        onToggle: (on) => {
+          if (on) u.done[t.id] = true; else delete u.done[t.id];
+          setSkip(u, t.id, false);
+          commit(t.id);
+          if (on && state.hideDone) undoToast(`Ticked ${t.label}`, () => { delete u.done[t.id]; commit(); });
+        },
+        editControl: state.edit && el("button", {
+          class: "icon-btn", type: "button", title: hidden ? "Show this task" : "Hide this task",
+          "aria-label": (hidden ? "Show " : "Hide ") + t.label,
+          onclick: () => { if (hidden) delete u.hidden[t.id]; else u.hidden[t.id] = true; delete u.done[t.id]; commit(); },
+        }, hidden ? "＋" : "－"),
+      });
+    }));
+    cards.push(el("div", { class: "card" },
+      el("div", { class: "card-head" }, el("h3", {}, g.group), countEl(counted.filter((t) => u.done[t.id]).length, counted.length)),
+      list));
+  }
+  $("#groups").replaceChildren(...cards);
+}
+
+function drawNeighbours(u) {
+  const shown = NEIGHBOURS.filter((n) => state.edit || !u.hidden["nb:" + n]);
+  $("#nb-grid").replaceChildren(...shown.map((n) => {
+    const hidden = !!u.hidden["nb:" + n];
+    const done = !hidden && !!u.nb[n];
+    return el("button", {
+      class: "nb" + (done ? " done" : "") + (hidden ? " is-hidden" : ""), type: "button", "aria-pressed": done, "data-fk": "nb:" + n,
+      title: state.edit ? (hidden ? "Show " : "Hide ") + n : n,
+      onclick: () => {
+        if (state.edit) { if (hidden) delete u.hidden["nb:" + n]; else u.hidden["nb:" + n] = true; delete u.nb[n]; }
+        else if (u.nb[n]) delete u.nb[n]; else u.nb[n] = true;
+        commit();
+      },
+    }, el("span", { class: "nb-face", style: `background:${colourFor(n)}` }, n.charAt(0)),
+       el("span", { class: "nb-name" }, n));
+  }));
+  const counted = NEIGHBOURS.filter((n) => !u.hidden["nb:" + n]);
+  setCount($("#nb-count"), counted.filter((n) => u.nb[n]).length, counted.length);
+}
+
+function drawCustom(u) {
+  $("#custom-list").replaceChildren(...u.custom.map((c) => {
+    const key = customKey(c.id);
+    return taskRow({
+      id: c.id, label: c.label, checked: !!u.customDone[c.id], skipped: isSkipped(u, key),
+      onSkip: state.edit ? null : (on) => { setSkip(u, key, on); if (on) delete u.customDone[c.id]; commit(); },
+      onToggle: (on) => {
+        if (on) u.customDone[c.id] = true; else delete u.customDone[c.id];
+        setSkip(u, key, false);
+        commit(c.id);
+        if (on && state.hideDone) undoToast(`Ticked ${c.label}`, () => { delete u.customDone[c.id]; commit(); });
+      },
+      editControl: el("button", {
+        class: "icon-btn", type: "button", title: "Delete", "aria-label": "Delete " + c.label,
+        onclick: () => { u.custom = u.custom.filter((x) => x.id !== c.id); delete u.customDone[c.id]; commit(); },
+      }, "×"),
+    });
+  }));
+}
+
+function drawProgress(u) {
+  const t = totals(u), left = t.total - t.done, frac = t.total ? t.done / t.total : 0;
+  const complete = t.total > 0 && left <= 0;
+  $("#done-count").textContent = t.done;
+  $("#total-count").textContent = "/" + t.total;
+  $("#ring-fg").style.strokeDashoffset = String(RING * (1 - frac));
+  $("#ring-pct").textContent = Math.round(frac * 100) + "%";
+  $("#progress-sub").textContent = !t.total ? "Nothing on your list today"
+    : complete ? `All ${t.total} done today`
+    : `${t.done} of ${t.total} done, ${left} to go`;
+  $(".progress-card").classList.toggle("complete", complete);
+  $("#streak-line").textContent = streakText(u);
+  $("#all-done").hidden = !complete;
+}
+
+function drawDaily() {
+  const u = state.user;
+  document.body.classList.toggle("hide-done", state.hideDone);
+  document.body.classList.toggle("edit-mode", state.edit);
+  $("#edit-tip").hidden = !!u.seen?.editTip || state.edit;
+  $("#toggle-done").setAttribute("aria-pressed", state.hideDone);
+  $("#toggle-edit").setAttribute("aria-pressed", state.edit);
+  $("#toggle-edit").textContent = state.edit ? "Done editing" : "Edit list";
+  drawGroups(u);
+  drawNeighbours(u);
+  drawCustom(u);
+  drawProgress(u);
+}
+
+export function initDaily() {
+  $("#toggle-done").addEventListener("click", () => {
+    state.hideDone = !state.hideDone;
+    store.set(KEYS.hideDone, state.hideDone);
+    render();
+  });
+  $("#toggle-edit").addEventListener("click", () => { state.edit = !state.edit; render(); });
+
+  // The one-time tip on the long daily list.
+  const closeTip = (edit) => {
+    markSeen(state.user, "editTip");
+    saveUser();
+    if (edit) state.edit = true;
+    render();
+    $("#toggle-edit").focus({ preventScroll: true });
+  };
+  $("#tip-edit").addEventListener("click", () => closeTip(true));
+  $("#tip-dismiss").addEventListener("click", () => closeTip(false));
+
+  $("#custom-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const label = $("#custom-input").value.trim();
+    if (!label) return;
+    state.user.custom.push({ id: "c" + Date.now().toString(36), label: label.slice(0, 80) });
+    $("#custom-input").value = "";
+    commit();
+  });
+
+  addRenderer(drawDaily);
+}

@@ -1,0 +1,42 @@
+// Petit Planet Daily Tracker. This starts every part of the page, then opens the last user's
+// tracker, or the welcome screen. Each module's header says what it looks after.
+import { store, KEYS, userKey } from "./store.js";
+import { state, render } from "./state.js";
+import { loadUser } from "./user.js";
+import { wireDialogs } from "./ui.js";
+import { initPrefs } from "./prefs.js";
+import { initSwitches } from "./switches.js";
+import { initLayout } from "./layout.js";
+import { startSky } from "./sky.js";
+import { initClock } from "./clock.js";
+import { initNav, enter, showGate } from "./nav.js";
+import { initDaily } from "./daily.js";
+import { initDex } from "./dex.js";
+import { initScan } from "./scan.js";
+import { initDish } from "./dish.js";
+import { initProfile } from "./profile.js";
+import { initAvatar } from "./avatar.js";
+import { initTransfer } from "./transfer.js";
+
+wireDialogs();
+initPrefs();
+initSwitches();
+initLayout();
+startSky();
+initClock();
+initNav();
+initDaily();
+initDex();
+initScan();
+initDish();
+initProfile();
+initAvatar();
+initTransfer();
+
+// Another tab changed this user's progress: load it again.
+addEventListener("storage", (e) => {
+  if (state.user && e.key === userKey(state.user.name)) { state.user = loadUser(state.user.name); render(); }
+});
+
+const last = store.get(KEYS.last);
+if (last) enter(last); else showGate();

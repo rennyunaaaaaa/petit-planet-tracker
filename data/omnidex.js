@@ -1,13 +1,13 @@
 // Omnidex checklists for Petit Planet (version 1.0 + Season of Snowfall), one entry per Omnidex tab.
 // Generated from the item data published by petitplanetdex.com (Petit Planet 1.0.0 game configuration), Dec 2026.
 // Names are matched against screenshot text, so keep the exact in-game English spelling.
-// Saved progress is keyed by name: if you fix a spelling, add the old name to PP_OMNIDEX_RENAMED[tab].
+// Saved progress is keyed by name: if you fix a spelling, add the old name to OMNIDEX_RENAMED[tab].
 //
 // Each tab has sections (e.g. an area) holding groups (e.g. a creature type) of names.
 // Creatures are sorted by where they live: Hexia only, Taffeh only, both star systems, or the
 // Season of Snowfall islet. "tags" marks islet specialties.
 
-window.PP_OMNIDEX = [
+export const OMNIDEX = [
   {
     id: "creatures",
     label: "Creatures",
@@ -142,4 +142,4 @@ window.PP_OMNIDEX = [
 ];
 
 // Old spelling → new spelling per tab, so saved ticks carry over if a name is corrected.
-window.PP_OMNIDEX_RENAMED = { creatures: {}, plants: {}, dishes: {}, furniture: {}, clothing: {}, misc: {} };
+export const OMNIDEX_RENAMED = { creatures: {}, plants: {}, dishes: {}, furniture: {}, clothing: {}, misc: {} };
