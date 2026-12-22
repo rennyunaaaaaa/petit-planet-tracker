@@ -8,10 +8,11 @@ A cosy, unofficial daily checklist for *Petit Planet*.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
 - **Profile menu** (your name and picture, top right) holds Change profile picture, Move to another device
-  (a code you paste on another phone/computer), Display settings and Switch user.
+  (a code you paste on another phone/computer) and Switch user. It floats with you as you scroll.
 - **Fits any screen** – on computers the progress ring and tabs sit in a sidebar and the daily cards use two
   columns when there's room; on phones it's a single column.
-- **Display settings** – choose a light or dark theme and reduced or full motion from the profile menu or the page footer. Auto follows your device's own settings.
+- **Display settings** – the floating gear at the top left: choose a light or dark theme and reduced or full motion.
+  Auto follows your device's own settings. On phones the Daily / Omnidex switch floats at the top too.
 - **Profile picture** – upload any PNG, JPG, WebP or GIF, then drag and zoom to crop it to a square (saved at
   256 × 256). There's a step-by-step guide for dressing up your resident in
   [Outfit Studio](https://petitplanetdex.com/tools/outfit-studio) and downloading the picture. The picture is saved in

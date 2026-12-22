@@ -196,14 +196,22 @@
     const motionChanged = root.dataset.motion !== motion;
     root.dataset.theme = theme; root.dataset.motion = motion;
     $('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0b1638" : "#1f3f8f");
+    markPrefs(p);
+    if (motionChanged) window.__skyMotion?.();
+  }
+  function markPrefs(p = getPrefs()) {
     for (const g of document.querySelectorAll("[data-pref]")) {
       for (const b of g.querySelectorAll("[data-val]")) b.setAttribute("aria-pressed", b.dataset.val === p[g.dataset.pref]);
     }
-    if (motionChanged) window.__skyMotion?.();
   }
+  let prefTimer = 0;
   function setPref(key, val) {
     store.set(PREFS_KEY, { ...getPrefs(), [key]: val });
-    applyPrefs();
+    clearTimeout(prefTimer);
+    // Turning motion off: let the switch finish sliding first, then go still.
+    const goingStill = key === "motion" && document.documentElement.dataset.motion === "full"
+      && (val === "reduce" || (val === "system" && motionMq.matches));
+    if (goingStill) { markPrefs(); prefTimer = setTimeout(applyPrefs, 420); } else applyPrefs();
   }
   function wirePrefs() {
     darkMq.addEventListener?.("change", applyPrefs);
@@ -211,10 +219,42 @@
     for (const g of document.querySelectorAll("[data-pref]")) {
       for (const b of g.querySelectorAll("[data-val]")) b.addEventListener("click", () => setPref(g.dataset.pref, b.dataset.val));
     }
-    $("#foot-display").addEventListener("click", openDisplay);
+    const btn = $("#settings-btn"), dlg = $("#display-dlg");
+    btn.addEventListener("click", openDisplay);
+    dlg.addEventListener("close", () => btn.setAttribute("aria-expanded", "false"));
     applyPrefs();
   }
-  function openDisplay() { applyPrefs(); openDialog($("#display-dlg")); }
+  function openDisplay() {
+    closeProfileMenu(false); closeMenu(false);
+    applyPrefs(); $("#settings-btn").setAttribute("aria-expanded", "true");
+    openDialog($("#display-dlg"));
+  }
+
+  // ---------- Sliding switches ----------
+  // Every segmented switch (Daily / Omnidex, the Omnidex filter, theme and motion) gets one thumb that slides to
+  // whichever option is chosen. It follows aria-pressed / aria-selected, so no other code has to know about it.
+  function wireThumbs() {
+    for (const g of document.querySelectorAll(".tabs, .segmented")) {
+      const thumb = el("span", { class: "seg-thumb", "aria-hidden": "true" });
+      g.prepend(thumb); g.classList.add("has-thumb");
+      let last = "";
+      const place = (animate) => {
+        const on = g.querySelector('[aria-pressed="true"], [aria-selected="true"]');
+        if (!on || !g.offsetWidth) return;
+        if (!g.classList.contains("seg-ready")) animate = false; // the first placement never slides
+        const next = `${on.offsetLeft},${on.offsetTop},${on.offsetWidth},${on.offsetHeight}`;
+        if (next === last) return;
+        last = next;
+        if (!animate) g.classList.remove("seg-ready");
+        thumb.style.width = on.offsetWidth + "px"; thumb.style.height = on.offsetHeight + "px";
+        thumb.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+        if (!animate) { void thumb.offsetWidth; g.classList.add("seg-ready"); }
+      };
+      new MutationObserver(() => place(true)).observe(g, { subtree: true, attributes: true, attributeFilter: ["aria-pressed", "aria-selected"] });
+      new ResizeObserver(() => place(false)).observe(g);
+      place(false);
+    }
+  }
   const DIALOG_OUT = 180, MENU_OUT = 150, VIEW_OUT = 200;
 
   function openDialog(d) {
@@ -285,7 +325,6 @@
       const on = b.dataset.view === state.view;
       b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
     }
-    $(".tabs").dataset.active = state.view; // moves the sliding highlight
     $("#view-daily").hidden = state.view !== "daily";
     $("#view-dex").hidden = state.view !== "dex";
     renderDex();
@@ -649,7 +688,6 @@
     closeProfileMenu(act !== "switch");
     if (act === "picture") openAvatar();
     else if (act === "backup") openBackup();
-    else if (act === "display") openDisplay();
     else if (act === "switch") { store.set(PREFIX + "last", null); showGate(); }
   }
   function wireProfileMenu() {
@@ -998,7 +1036,7 @@
         a: .35 + rnd() * .5, p: rnd() * Math.PI * 2, s: .15 + rnd() * .35, big: rnd() < .06,
       }));
       blinks = [];
-      const top = $(".topbar").getBoundingClientRect().bottom - sky.getBoundingClientRect().top;
+      const top = $(".topbar").getBoundingClientRect().bottom; // the topbar floats (fixed); the sky starts at the top of the page
       free = { x0: 0, x1: w - 12, y0: Math.max(12, top + 6), y1: h - 44 };
       const texts = textBoxes(), fh = free.y1 - free.y0;
       for (const b of bodies) {
@@ -1118,6 +1156,7 @@
   wireProfileMenu();
   wireDialogs();
   wirePrefs();
+  wireThumbs();
   $("#avatar-remove").addEventListener("click", removeAvatar);
   wireCrop();
   $("#avatar-file").addEventListener("change", async (e) => {
@@ -1139,7 +1178,6 @@
     const id = ++tabSwap, content = $(".content");
     state.view = view; store.set(PREFIX + "view", view);
     for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-selected", b.dataset.view === view);
-    $(".tabs").dataset.active = view; // slide the highlight now, while the content fades
     content.classList.remove("view-in");
     if (!reduceMotion()) {
       content.classList.add("view-out");
@@ -1218,8 +1256,16 @@
   const viewTabs = $(".tabs");
   const markStuck = () => viewTabs.classList.toggle("stuck", !wideMq.matches && viewTabs.offsetParent !== null
     && viewTabs.getBoundingClientRect().top <= parseFloat(getComputedStyle(viewTabs).top) + 0.5 && window.scrollY > 0);
-  addEventListener("scroll", markStuck, { passive: true });
-  addEventListener("resize", markStuck);
+  // The settings button turns solid once it floats over the page instead of the sky.
+  const settingsBtn = $("#settings-btn"), profileBtn = $("#profile-btn"), skyEl = $(".sky");
+  const markOver = () => {
+    const over = window.scrollY > skyEl.offsetHeight - 110;
+    settingsBtn.classList.toggle("over-page", over); profileBtn.classList.toggle("over-page", over);
+  };
+  const onScroll = () => { markStuck(); markOver(); };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  onScroll();
   const last = store.get(PREFIX + "last");
   if (last) enter(last); else showGate();
   tick(); setInterval(tick, 1000);

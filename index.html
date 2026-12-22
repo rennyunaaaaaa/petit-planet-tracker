@@ -22,6 +22,10 @@
   </script>
 </head>
 <body>
+  <!-- ===== Display settings button (floats top left) ===== -->
+  <button class="settings-btn" id="settings-btn" type="button" aria-label="Display settings" title="Display settings" aria-haspopup="dialog" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
   <!-- ===== Sky header ===== -->
   <header class="sky">
     <canvas id="stars" aria-hidden="true"></canvas>
@@ -245,7 +249,6 @@
     </div>
     <button class="menu-item" type="button" role="menuitem" data-act="picture">Change profile picture</button>
     <button class="menu-item" type="button" role="menuitem" data-act="backup">Move to another device</button>
-    <button class="menu-item" type="button" role="menuitem" data-act="display">Display settings</button>
     <button class="menu-item" type="button" role="menuitem" data-act="switch">Switch user</button>
   </div>
 
@@ -348,7 +351,7 @@
   </dialog>
 
   <footer class="foot">
-    <p>Progress is saved on this device only. <button class="link-btn" type="button" id="foot-display">Display settings</button></p>
+    <p>Progress is saved on this device only.</p>
     <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
   </footer>
 
