@@ -1,14 +1,33 @@
 (() => {
   "use strict";
 
-  // ---------- Daily reset: 06:00 GMT+8 (= 22:00 UTC) ----------
+  // ---------- Daily reset: 06:00 server time ----------
+  // Each server keeps a fixed UTC offset all year (no daylight saving).
   const HOUR = 3600e3, DAY = 24 * HOUR;
-  const RESET_SHIFT = 2 * HOUR; // GMT+8 offset (8h) minus reset hour (6h)
+  const RESET_HOUR = 6;
+  const SERVERS = {
+    america: { label: "America", utc: -5 },
+    europe: { label: "Europe", utc: 1 },
+    asia: { label: "Asia", utc: 8 },
+    tw: { label: "TW, HK, MO", utc: 8 },
+  };
+  /** Best guess at the player's server from their device's time zone. */
+  function guessServer() {
+    const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })();
+    if (/^Asia\/(Taipei|Hong_Kong|Macau)$/.test(tz)) return "tw";
+    const off = -new Date().getTimezoneOffset() / 60;
+    return off <= -2 ? "america" : off <= 4.5 ? "europe" : "asia";
+  }
+  let activeServer = (() => { try { const s = JSON.parse(localStorage.getItem("pptracker:server")); return SERVERS[s] ? s : guessServer(); } catch { return guessServer(); } })();
+  const shiftOf = (server) => (SERVERS[server].utc - RESET_HOUR) * HOUR;
 
-  /** The "game day" a timestamp belongs to, as YYYY-MM-DD (changes at 06:00 GMT+8). */
-  const dayKey = (t = Date.now()) => new Date(t + RESET_SHIFT).toISOString().slice(0, 10);
-  /** Timestamp of the next 06:00 GMT+8. */
-  const nextReset = (t = Date.now()) => (Math.floor((t + RESET_SHIFT) / DAY) + 1) * DAY - RESET_SHIFT;
+  /** The "game day" a timestamp belongs to on a server, as YYYY-MM-DD (changes at 06:00 server time). */
+  const dayKey = (t = Date.now(), server = activeServer) => new Date(t + shiftOf(server)).toISOString().slice(0, 10);
+  /** Timestamp of the next 06:00 server time. */
+  const nextReset = (t = Date.now(), server = activeServer) => {
+    const sh = shiftOf(server);
+    return (Math.floor((t + sh) / DAY) + 1) * DAY - sh;
+  };
   const prevDay = (key) => new Date(Date.parse(key + "T00:00:00Z") - DAY).toISOString().slice(0, 10);
 
   // ---------- Storage (localStorage, with in-memory fallback) ----------
@@ -30,6 +49,7 @@
     let u = store.get(userKey(id));
     if (!u || typeof u !== "object") u = blankUser(name.trim());
     u = Object.assign(blankUser(u.name || name.trim()), u);
+    ensureServer(u);
     migrateNames(u);
     rollDay(u);
     const users = store.get(PREFIX + "users") || [];
@@ -37,6 +57,29 @@
     store.set(PREFIX + "last", u.name);
     return u;
   }
+  /**
+   * Give older saves a server, and make the tracker follow the user's server.
+   * Versions before servers existed always used Asia time, so today's ticks are kept.
+   */
+  function ensureServer(u) {
+    if (!SERVERS[u.server]) {
+      const pick = activeServer;
+      if (u.day === dayKey(Date.now(), "asia")) u.day = dayKey(Date.now(), pick);
+      u.server = pick;
+    }
+    activeServer = u.server;
+    store.set(PREFIX + "server", u.server);
+  }
+
+  /** Switch server without losing today's ticks. */
+  function setServer(server) {
+    if (!SERVERS[server]) return;
+    activeServer = server;
+    store.set(PREFIX + "server", server);
+    if (state.user) { state.user.server = server; state.user.day = dayKey(); saveUser(); render(); }
+    tick();
+  }
+
   /** Carry ticks and hidden flags over when a neighbour is renamed in tasks.js. */
   function migrateNames(u) {
     for (const [from, to] of Object.entries(window.PP_RENAMED || {})) {
@@ -171,6 +214,7 @@
     $("#view-daily").hidden = state.view !== "daily";
     $("#view-dex").hidden = state.view !== "dex";
     renderDex();
+    $("#server").value = activeServer;
 
     $("#who").textContent = u.name;
     $("#avatar").textContent = u.name.charAt(0).toUpperCase();
@@ -417,12 +461,21 @@
     $("#gate").hidden = true; $("#tracker").hidden = false;
     state.edit = false; state.dexScan = null; $("#dex-status").hidden = true;
     render();
+    tick(); // show this user's server and countdown straight away
   }
 
   // ---------- Countdown & day rollover ----------
   const pad = (n) => String(n).padStart(2, "0");
   function tick() {
-    const ms = Math.max(0, nextReset() - Date.now());
+    const next = nextReset(), ms = Math.max(0, next - Date.now());
+    const sel = $("#server");
+    if (sel.value !== activeServer) sel.value = activeServer;
+    const local = new Date(next).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const info = `06:00 ${SERVERS[activeServer].label} server time = ${local} your time`;
+    if ($("#reset-local").textContent !== info) {
+      $("#reset-local").textContent = info;
+      $(".reset-pill").title = `Daily tasks reset every day at ${info}`;
+    }
     const h = Math.floor(ms / HOUR), m = Math.floor((ms % HOUR) / 60e3), sec = Math.floor((ms % 60e3) / 1e3);
     $("#countdown").textContent = `${pad(h)}:${pad(m)}:${pad(sec)}`;
     if (state.user && rollDay(state.user)) { saveUser(); render(); toast("☀️ A new day — your list has been reset"); }
@@ -444,7 +497,7 @@
       if (data.app !== "pptracker" || !data.user) throw new Error();
       const name = state.user.name;
       state.user = Object.assign(blankUser(name), data.user, { name });
-      migrateNames(state.user); rollDay(state.user); saveUser(); render();
+      ensureServer(state.user); migrateNames(state.user); rollDay(state.user); saveUser(); render(); tick();
       $("#backup").close?.(); toast("✦ Progress imported");
     } catch { err.textContent = "That code doesn't look right — copy the whole thing and try again."; err.hidden = false; }
   }
@@ -491,6 +544,12 @@
     toast("Code copied");
   });
   $("#do-import").addEventListener("click", doImport);
+  for (const [id, s] of Object.entries(SERVERS)) {
+    const h = Math.abs(s.utc);
+    $("#server").append(el("option", { value: id }, `${s.label} (UTC${s.utc < 0 ? "−" : "+"}${h})`));
+  }
+  $("#server").value = activeServer;
+  $("#server").addEventListener("change", (e) => { setServer(e.target.value); toast(`🌍 Using ${SERVERS[activeServer].label} server time`); });
   for (const b of document.querySelectorAll(".tab")) {
     b.addEventListener("click", () => { state.view = b.dataset.view; store.set(PREFIX + "view", state.view); render(); });
   }
@@ -533,5 +592,5 @@
   tick(); setInterval(tick, 1000);
 
   // exposed for tests
-  window.__pp = { dayKey, nextReset };
+  window.__pp = { dayKey, nextReset, SERVERS };
 })();

@@ -3,7 +3,8 @@
 A cosy, unofficial daily checklist for *Petit Planet*.
 
 - **Username, no password** – type a name and your progress is saved under it.
-- **Resets every day at 06:00 GMT+8** (22:00 UTC), with a live countdown.
+- **Resets every day at 06:00 server time**, with a live countdown. Pick your server (America UTC−5, Europe UTC+1,
+  Asia UTC+8, TW/HK/MO UTC+8); it's guessed from your time zone the first time and saved per username.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
 - **Move to another device** gives a code you paste on another phone/computer.
