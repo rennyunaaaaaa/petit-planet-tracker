@@ -10,8 +10,8 @@ A cosy, unofficial daily checklist for *Petit Planet*.
 - **Move to another device** gives a code you paste on another phone/computer.
 - **Profile picture** – upload any PNG, JPG, WebP or GIF up to 1000 × 1000 (it's cropped to a square and
   shrunk to 256 × 256). There's a step-by-step guide for dressing up your resident in
-  [Outfit Studio](https://petitplanetdex.com/tools/outfit-studio) and downloading the picture. The picture stays in
-  this browser only and is not part of the transfer code.
+  [Outfit Studio](https://petitplanetdex.com/tools/outfit-studio) and downloading the picture. The picture is saved in
+  this browser and travels with the transfer code. Click your avatar (the pencil badge) to change it.
 - **Omnidex tab** – checklists for each Omnidex category, each on its own tab: Creatures (317, sorted by
   area: Hexia, Taffeh, both, or the Season of Snowfall islet), Plants (flowers and crop forms), Dishes,
   Furniture, Clothing and Miscellaneous items. Upload screenshots of an Omnidex category and the names that

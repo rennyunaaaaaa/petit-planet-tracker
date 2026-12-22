@@ -616,10 +616,12 @@
     if (state.user && rollDay(state.user)) { saveUser(); render(); toast("A new day: your list has been reset"); }
   }
 
-  // ---------- Profile picture (this browser only, kept out of the transfer code) ----------
+  // ---------- Profile picture (stored per username, outside the user object; carried in the transfer code) ----------
   const AVATAR_MAX = 1000, AVATAR_OUT = 256, AVATAR_BYTES = 15 * 1024 * 1024;
   const avatarKey = (name) => PREFIX + "avatar:" + normalise(name);
   const getAvatar = (name) => { try { return localStorage.getItem(avatarKey(name)); } catch { return mem[avatarKey(name)] ?? null; } };
+  /** Only small image data URLs that this page made are accepted from a transfer code. */
+  const isAvatarData = (v) => typeof v === "string" && v.length < 600 * 1024 && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
   function paintAvatar(node, u) {
     const pic = getAvatar(u.name);
     node.replaceChildren();
@@ -683,20 +685,27 @@
   const encode = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
   const decode = (str) => JSON.parse(decodeURIComponent(escape(atob(str.trim()))));
   function openBackup() {
-    $("#backup-code").value = encode({ app: "pptracker", user: state.user });
+    const avatar = getAvatar(state.user.name);
+    $("#backup-code").value = encode({ app: "pptracker", user: state.user, ...(avatar ? { avatar } : {}) });
     $("#import-code").value = ""; $("#import-error").hidden = true;
     const d = $("#backup");
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
   }
   function doImport() {
-    const err = $("#import-error");
+    const err = $("#import-error"); err.hidden = true;
     try {
       const data = decode($("#import-code").value);
       if (data.app !== "pptracker" || !data.user) throw new Error();
       const name = state.user.name;
+      if (data.avatar != null && !isAvatarData(data.avatar)) throw new Error();
       state.user = Object.assign(blankUser(name), data.user, { name });
+      // A code without a picture leaves the current one alone.
+      if (data.avatar) {
+        try { localStorage.setItem(avatarKey(name), data.avatar); }
+        catch { err.textContent = "Progress imported, but this browser had no room left for the profile picture."; err.hidden = false; }
+      }
       ensureServer(state.user); migrateNames(state.user); rollDay(state.user); saveUser(); render(); tick();
-      $("#backup").close?.(); toast("Progress imported");
+      if (err.hidden) { $("#backup").close?.(); toast("Progress imported"); }
     } catch { err.textContent = "That code doesn't look right — copy the whole thing and try again."; err.hidden = false; }
   }
 
@@ -737,7 +746,6 @@
   $("#toggle-edit").addEventListener("click", () => { state.edit = !state.edit; render(); });
   $("#open-backup").addEventListener("click", openBackup);
   $("#avatar").addEventListener("click", openAvatar);
-  $("#open-avatar").addEventListener("click", openAvatar);
   $("#avatar-remove").addEventListener("click", removeAvatar);
   $("#avatar-file").addEventListener("change", async (e) => {
     const input = e.target, btn = input.closest(".file-btn");
