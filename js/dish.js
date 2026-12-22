@@ -18,9 +18,13 @@ export function openDish(name) {
 }
 
 function toggleHave() {
-  setHave(state.user, "dishes", current, !haveOf(state.user, "dishes")[current]);
+  const on = !haveOf(state.user, "dishes")[current];
+  setHave(state.user, "dishes", current, on);
   saveUser();
   render(); // redraws the list and this dialog
+  const box = $("#dish-have");
+  box.classList.remove("pop");
+  if (on) { void box.offsetWidth; box.classList.add("pop"); } // the dialog's box isn't rebuilt, so restart the bounce
 }
 
 /** "Potato (Purple)" → a chip with the tier it needs picked out. */

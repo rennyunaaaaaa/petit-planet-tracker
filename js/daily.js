@@ -1,6 +1,7 @@
 // The daily list (built-in tasks, neighbours, your own tasks) and today's progress ring.
 import { TASKS, NEIGHBOURS } from "../data/tasks.js";
-import { $, el, checkIcon, moonIcon, colourFor } from "./dom.js";
+import { $, el, checkIcon, moonIcon, colourFor, reduceMotion, later } from "./dom.js";
+import { shootingStars } from "./sky.js";
 import { state, render, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
 import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak } from "./user.js";
@@ -14,23 +15,41 @@ export function streakText(u) {
 }
 
 /** Save a change to the daily list and redraw. `popId` makes that task's tick bounce. */
+let shownDone = null; // how many were done when the ring was last drawn (the change is already made by the time commit runs)
 function commit(popId) {
-  const before = totals(state.user);
+  const before = { done: shownDone };
   saveUser();
   render();
   if (popId) {
     const row = document.getElementById("t-" + popId)?.closest(".task");
-    if (row?.classList.contains("done")) row.classList.add("pop");
+    if (row?.classList.contains("done")) {
+      row.classList.add("pop");
+      // With "Hide finished" on, let the tick show before the row goes, so it doesn't feel like a mis-tap.
+      if (state.hideDone && !reduceMotion()) {
+        row.classList.add("leaving");
+        later(300, () => row.classList.add("fading"));
+        later(500, () => row.classList.remove("leaving", "fading"));
+      }
+    }
   }
   const after = totals(state.user);
-  if (after.total && after.done === after.total && before.done !== after.done) toast("All done for today");
+  if (after.total && after.done === after.total && before.done !== after.done) { toast("All done for today"); celebrate(); }
+}
+
+/** The whole day is done: the ring glows and a few shooting stars cross the sky. */
+function celebrate() {
+  if (reduceMotion()) return;
+  const card = $(".progress-card");
+  card.classList.remove("celebrate"); void card.offsetWidth; card.classList.add("celebrate");
+  later(1700, () => card.classList.remove("celebrate"));
+  shootingStars(5);
 }
 
 /** One row: a checkbox with its label and hint, the moon ("Not today") button, and the edit button. */
 function taskRow({ id, label, hint, until, checked, onToggle, editControl, hiddenTask, skipped, onSkip }) {
   const input = el("input", { type: "checkbox", id: "t-" + id, "aria-label": label + (skipped ? " (not today)" : ""), "data-fk": "task:" + id });
   input.checked = checked;
-  const skipBtn = onSkip && el("button", {
+  const skipBtn = onSkip && !checked && el("button", {
     class: "icon-btn skip-btn", type: "button", "aria-pressed": !!skipped, "data-fk": "skip:" + id,
     title: skipped ? "Put back on today's list" : "Not today",
     "aria-label": (skipped ? "Put back on today's list: " : "Not today: ") + label,
@@ -86,23 +105,34 @@ function drawGroups(u) {
   $("#groups").replaceChildren(...cards);
 }
 
+/** A neighbour: tap to mark them visited. The moon in the corner skips them for today, like a task. */
 function drawNeighbours(u) {
   const shown = NEIGHBOURS.filter((n) => state.edit || !u.hidden["nb:" + n]);
   $("#nb-grid").replaceChildren(...shown.map((n) => {
-    const hidden = !!u.hidden["nb:" + n];
-    const done = !hidden && !!u.nb[n];
-    return el("button", {
-      class: "nb" + (done ? " done" : "") + (hidden ? " is-hidden" : ""), type: "button", "aria-pressed": done, "data-fk": "nb:" + n,
+    const key = "nb:" + n, hidden = !!u.hidden[key];
+    const done = !hidden && !!u.nb[n], skipped = !hidden && isSkipped(u, key);
+    const tile = el("button", {
+      class: "nb" + (done ? " done" : "") + (hidden ? " is-hidden" : "") + (skipped ? " skipped" : ""),
+      type: "button", "aria-pressed": done, "data-fk": "nb:" + n,
+      "aria-label": n + (skipped ? " (not today)" : ""),
       title: state.edit ? (hidden ? "Show " : "Hide ") + n : n,
       onclick: () => {
-        if (state.edit) { if (hidden) delete u.hidden["nb:" + n]; else u.hidden["nb:" + n] = true; delete u.nb[n]; }
-        else if (u.nb[n]) delete u.nb[n]; else u.nb[n] = true;
+        if (state.edit) { if (hidden) delete u.hidden[key]; else u.hidden[key] = true; delete u.nb[n]; }
+        else if (u.nb[n]) delete u.nb[n]; else { u.nb[n] = true; setSkip(u, key, false); }
         commit();
+        if (!state.edit && u.nb[n]) $(`[data-fk="nb:${CSS.escape(n)}"]`)?.classList.add("pop");
       },
     }, el("span", { class: "nb-face", style: `background:${colourFor(n)}` }, n.charAt(0)),
        el("span", { class: "nb-name" }, n));
+    const moon = !state.edit && !hidden && !done && el("button", {
+      class: "icon-btn skip-btn nb-skip", type: "button", "aria-pressed": skipped, "data-fk": "skip:" + key,
+      title: skipped ? "Put back on today's list" : "Not today",
+      "aria-label": (skipped ? "Put back on today's list: " : "Not today: ") + n,
+      onclick: () => { setSkip(u, key, !skipped); commit(); },
+    }, moonIcon());
+    return el("div", { class: "nb-cell" }, tile, moon);
   }));
-  const counted = NEIGHBOURS.filter((n) => !u.hidden["nb:" + n]);
+  const counted = NEIGHBOURS.filter((n) => !u.hidden["nb:" + n] && !isSkipped(u, "nb:" + n));
   setCount($("#nb-count"), counted.filter((n) => u.nb[n]).length, counted.length);
 }
 
@@ -128,6 +158,7 @@ function drawCustom(u) {
 
 function drawProgress(u) {
   const t = totals(u), left = t.total - t.done, frac = t.total ? t.done / t.total : 0;
+  shownDone = t.done;
   const complete = t.total > 0 && left <= 0;
   $("#done-count").textContent = t.done;
   $("#total-count").textContent = "/" + t.total;

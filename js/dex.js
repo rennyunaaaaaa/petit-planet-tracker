@@ -24,6 +24,12 @@ function switchCategory(id, keepQuery = false) {
   if (!keepQuery) { state.dexQuery = ""; $("#dex-search").value = ""; }
   store.set(KEYS.dexTab, id);
   render(); // the scan tip names the category too
+  fadeIn($("#dex-groups"));
+}
+
+/** Restart a short fade-in on a freshly drawn part of the list. */
+function fadeIn(node) {
+  node.classList.remove("list-in"); void node.offsetWidth; node.classList.add("list-in");
 }
 
 // ---------- Folds ----------
@@ -55,6 +61,18 @@ const stickyHeads = new ResizeObserver((entries) => {
   for (const e of entries) e.target.parentElement?.style.setProperty("--sec-h", e.target.offsetHeight + "px");
 });
 
+/** Mark the section headings that are stuck to the top right now, so they can float as a card. */
+let stuckFrame = 0;
+function markStuck() {
+  stuckFrame = 0;
+  for (const h of $$("#dex-groups .dex-section.fold > summary")) {
+    const top = parseFloat(getComputedStyle(h).top), r = h.getBoundingClientRect(), end = h.parentElement.getBoundingClientRect().bottom;
+    const stuck = h.parentElement.open && r.top <= top + 0.5 && end > r.bottom + 1 && scrollY > 0;
+    h.classList.toggle("stuck", stuck);
+  }
+}
+const queueStuck = () => { if (!stuckFrame) stuckFrame = requestAnimationFrame(markStuck); };
+
 /** One heading and its contents: a <details> fold in long categories, a plain section otherwise. */
 function dexBlock(cat, { key, main, title, count, body, fold, searching, area, note, openByDefault = false }) {
   const cls = (main ? "dex-section" : "dex-group") + (area ? " area " + area.cls : "");
@@ -69,7 +87,13 @@ function dexBlock(cat, { key, main, title, count, body, fold, searching, area, n
   const summary = el("summary", { class: "dex-head-row" }, head, countEl(...count), chevronIcon());
   d.append(summary, el("div", { class: "fold-body" }, body));
   if (main) stickyHeads.observe(summary);
-  d.addEventListener("toggle", () => { if (!state.dexQuery.trim()) setOpen(cat.id, key, d.open); });
+  // Opening by hand fades the contents in (not when the list is redrawn with it already open).
+  summary.addEventListener("click", () => { d._byHand = true; });
+  d.addEventListener("toggle", () => {
+    if (d.open && d._byHand) fadeIn(d.querySelector(":scope > .fold-body"));
+    d._byHand = false;
+    if (!state.dexQuery.trim()) setOpen(cat.id, key, d.open);
+  });
   return d;
 }
 
@@ -77,6 +101,7 @@ function dexBlock(cat, { key, main, title, count, body, fold, searching, area, n
 function toggleHave(name, on) {
   const tab = state.dexTab;
   setHave(state.user, tab, name, !on); saveUser(); render();
+  if (!on) popTick(name);
   const gone = (state.dexFilter === "missing" && !on) || (state.dexFilter === "have" && on);
   if (gone) undoToast(`${on ? "Unticked" : "Ticked"} ${name}`, () => { setHave(state.user, tab, name, on); saveUser(); render(); });
 }
@@ -107,6 +132,9 @@ function dishItem(name, on, tag) {
        el("span", { class: "dish-go", "aria-hidden": "true" }, chevronIcon())));
 }
 
+/** The list is rebuilt on every tap, so bounce the new tick by hand. */
+export const popTick = (name) => $(`[data-fk="dex:${CSS.escape(name)}"]`)?.classList.add("pop");
+
 // ---------- Drawing ----------
 function drawCategoryTabs(u, cat) {
   $("#dex-tabs").replaceChildren(...OMNIDEX.map((c) => {
@@ -125,10 +153,37 @@ function emptyNote(cat, q) {
       : q ? `No ${cat.noun[1]} match “${state.dexQuery.trim()}”.` : `No ${cat.noun[1]} match.`);
 }
 
+// ---------- Search ----------
+/** Edit distance counting a swap of two neighbouring letters as one edit ("chiar" → "chair"). */
+function typos(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+/** A searched word is close to a word in a name if it's a slip away from it, or from how it starts. */
+function nearWord(qw, w) {
+  if (qw.length < 4) return w.startsWith(qw);
+  const max = qw.length >= 8 ? 2 : 1;
+  return typos(qw, w) <= max || (w.length > qw.length && typos(qw, w.slice(0, qw.length)) <= max);
+}
+const nearName = (name, q) => { const words = norm(name).split(" "); return q.split(" ").every((qw) => words.some((w) => nearWord(qw, w))); };
+
+/** How to match a search: by the text as typed, or, when nothing anywhere has it, by close spellings. */
+function searchFor(q) {
+  if (!q) return { has: () => true, close: false };
+  const exact = (name) => norm(name).includes(q);
+  if (OMNIDEX.some((c) => NAMES[c.id].some(exact))) return { has: exact, close: false };
+  return { has: (name) => nearName(name, q), close: true };
+}
+
 /** Searching looks in the other categories too, so a name in the wrong tab isn't a dead end. */
-function elsewhereLine(cat, q, shownAny) {
+function elsewhereLine(cat, search, shownAny) {
   const hits = OMNIDEX.filter((c) => c.id !== cat.id)
-    .map((c) => ({ c, n: NAMES[c.id].filter((name) => norm(name).includes(q)).length }))
+    .map((c) => ({ c, n: NAMES[c.id].filter(search.has).length }))
     .filter((x) => x.n);
   if (!hits.length) return null;
   return el("p", { class: "dex-elsewhere small" + (shownAny ? "" : " dex-empty") }, shownAny ? "Also in " : "Found in ",
@@ -139,9 +194,8 @@ function elsewhereLine(cat, q, shownAny) {
 }
 
 function drawList(cat, have) {
-  const q = norm(state.dexQuery);
-  const keep = (name) => (state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name])
-    && (!q || norm(name).includes(q));
+  const q = norm(state.dexQuery), search = searchFor(q);
+  const keep = (name) => (state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name]) && search.has(name);
   const fold = FOLDING.has(cat.id), tags = cat.tags || {}, blocks = [];
   stickyHeads.disconnect();
   for (const s of cat.sections) {
@@ -163,9 +217,11 @@ function drawList(cat, have) {
     }));
   }
   const shownAny = blocks.length > 0;
-  const elsewhere = q && elsewhereLine(cat, q, shownAny);
+  const elsewhere = q && elsewhereLine(cat, search, shownAny);
+  const closeNote = search.close && shownAny
+    && el("p", { class: "dex-elsewhere small" }, `Nothing is spelled “${state.dexQuery.trim()}”, so here are close matches.`);
   $("#dex-bulk").hidden = !fold;
-  $("#dex-groups").replaceChildren(...(shownAny ? [elsewhere, ...blocks] : [emptyNote(cat, q), elsewhere]).filter(Boolean));
+  $("#dex-groups").replaceChildren(...(shownAny ? [closeNote, elsewhere, ...blocks] : [emptyNote(cat, q), elsewhere]).filter(Boolean));
 }
 
 function drawDex() {
@@ -194,6 +250,9 @@ export function initDex() {
     switchCategory(OMNIDEX[j].id);
     $("#dex-tab-" + OMNIDEX[j].id).focus();
   });
+  addEventListener("scroll", queueStuck, { passive: true });
+  addEventListener("resize", queueStuck);
+  addRenderer(queueStuck);
   $("#dex-search").addEventListener("input", (e) => { state.dexQuery = e.target.value; renderDex(); });
   for (const b of $$(".dex-filter .chip")) b.addEventListener("click", () => { state.dexFilter = b.dataset.filter; renderDex(); });
   $("#dex-expand").addEventListener("click", () => setAllOpen(true));

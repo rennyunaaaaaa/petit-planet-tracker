@@ -25,7 +25,7 @@ function placeClock() {
 // ---------- Floating buttons ----------
 function watchScroll() {
   const tabs = $(".tabs"), sky = $(".sky"), toTop = $("#to-top");
-  const floating = [$("#settings-btn"), $("#profile-btn")];
+  const floating = [$("#settings-btn"), $("#profile-btn")], veil = $("#top-veil");
   const onScroll = () => {
     // Phones and tablets: the Daily / Omnidex switch sticks to the top; it gets a shadow once it floats.
     const stuck = !wideMq.matches && tabs.offsetParent !== null && window.scrollY > 0
@@ -34,6 +34,7 @@ function watchScroll() {
     // Past the sky, the settings and profile buttons turn solid so they stay readable over the cards.
     const overPage = window.scrollY > sky.offsetHeight - 110;
     floating.forEach((b) => b.classList.toggle("over-page", overPage));
+    veil.classList.toggle("show", overPage);
     // Back to top shows once you're well down a long list.
     const far = window.scrollY > window.innerHeight * 1.5;
     toTop.classList.toggle("show", far);

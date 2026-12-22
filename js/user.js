@@ -91,7 +91,7 @@ export function setSkip(u, key, on) {
 /** How much of a day's list is done, leaving out hidden and skipped tasks. */
 export function totals(u, day = u.day) {
   const tasks = visibleTasks(u, day).filter((t) => !isSkipped(u, t.id));
-  const neighbours = NEIGHBOURS.filter((n) => !u.hidden["nb:" + n]);
+  const neighbours = NEIGHBOURS.filter((n) => !u.hidden["nb:" + n] && !isSkipped(u, "nb:" + n));
   const custom = u.custom.filter((c) => !isSkipped(u, customKey(c.id)));
   return {
     total: tasks.length + neighbours.length + custom.length,

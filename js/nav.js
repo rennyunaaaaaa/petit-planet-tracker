@@ -60,7 +60,7 @@ export function enter(name) {
 }
 
 // ---------- Daily ↔ Omnidex ----------
-// The content fades out and glides back to the top, then the other view fades in.
+// The content fades out, the page jumps back to the top, then the other view fades in.
 let viewSwap = 0;
 async function switchView(view) {
   if (view === state.view) return;
@@ -71,8 +71,9 @@ async function switchView(view) {
   content.classList.remove("view-in");
   if (!reduceMotion()) {
     content.classList.add("view-out");
-    await Promise.all([wait(VIEW_OUT), scrollToTop()]);
+    await wait(VIEW_OUT);
     if (id !== viewSwap) return;
+    window.scrollTo({ top: 0, behavior: "instant" }); // the content is out of sight by now, so jump rather than glide
   } else window.scrollTo(0, 0);
   content.classList.remove("view-out");
   render();

@@ -226,6 +226,15 @@ h1 {
 /* ===== 4. Floating buttons ===== */
 /* Settings (top left) and profile (top right) float over the sky; past the sky they turn solid
    so they stay readable over the cards (.over-page, set in js/layout.js). */
+/* Past the sky, a solid strip sits behind the floating buttons, so the page scrolls under it
+   rather than showing through between them. Sticky headings stop just below it. */
+.top-veil {
+  position: fixed; inset: 0 0 auto; z-index: 9; height: var(--stick-top);
+  background: var(--paper); box-shadow: 0 1px 0 var(--line);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s;
+}
+.top-veil.show { opacity: 1; visibility: visible; }
+
 .settings-btn {
   position: fixed; z-index: 18;
   top: calc(14px + env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
@@ -351,7 +360,7 @@ main { max-width: 720px; margin: -40px auto 0; padding: 0 16px 24px; position: r
 }
 
 /* Switching between the welcome screen and the tracker, and between Daily and Omnidex */
-.view-out { animation: view-out .2s ease-in forwards; pointer-events: none; }
+.view-out { animation: view-out .16s ease-in forwards; pointer-events: none; }
 .view-in { animation: view-in .34s var(--settle); }
 @keyframes view-out { to { opacity: 0; transform: translateY(8px); } }
 @keyframes view-in { from { opacity: 0; transform: translateY(14px); } }
@@ -433,6 +442,8 @@ input, textarea {
 input::placeholder, textarea::placeholder { color: var(--ink-3); }
 input:focus, textarea:focus { outline: none; border-color: var(--navy-ink); box-shadow: 0 0 0 3px var(--navy-soft); }
 textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+/* Safari on iPhone zooms the page into any text box under 16px, so touch screens get 16px. */
+@media (hover: none) { input, textarea, select { font-size: 16px !important; } }
 
 /* Switches: the Daily / Omnidex tabs and every segmented control */
 .tabs, .segmented {
@@ -501,6 +512,13 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 .progress-sub { font-family: var(--display); font-weight: 600; font-size: 20px; line-height: 1.25; color: var(--ink); }
 .progress-card.complete .progress-sub { color: var(--leaf); }
 .progress-card.complete .ring-fg { stroke: var(--leaf); }
+/* The whole day done: the ring swells and glows for a moment */
+.progress-card.celebrate .ring-wrap { animation: ring-glow 1.6s var(--settle); }
+@keyframes ring-glow {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(243, 197, 82, 0)); }
+  25% { transform: scale(1.08); filter: drop-shadow(0 0 16px rgba(243, 197, 82, .95)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(243, 197, 82, 0)); }
+}
 .ring-wrap { position: relative; width: 120px; height: 120px; flex: none; }
 .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 11; stroke-linecap: round; }
@@ -545,7 +563,10 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 .task-hint { display: block; margin-top: 1px; font-size: 13px; color: var(--ink-2); }
 .task.done .task-label { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-strong); }
 .task.done .task-hint { color: var(--ink-3); }
-.task.pop .check { animation: pop .35s; }
+.task.pop .check, [data-fk].pop .check, .dish-have.pop .check, .nb.pop .nb-face { animation: pop .35s; }
+/* "Hide finished": a ticked row bounces, then fades away before it's hidden */
+body.hide-done .task.done.leaving { display: flex; }
+.task.leaving.fading { opacity: 0; transform: translateX(10px); transition: opacity .2s ease-in, transform .2s ease-in; }
 @keyframes pop { 40% { transform: scale(1.2) rotate(-6deg); } }
 .season, .skip-tag {
   display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: var(--r-lg); vertical-align: 1px;
@@ -558,11 +579,15 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 body.hide-done .task.done, body.hide-done .task.skipped { display: none; }
 
 /* "Not today": the moon button skips a task for today only */
-.skip-btn { display: grid; place-items: center; border-color: transparent; background: transparent; color: var(--ink-3); transition: opacity .15s, background-color .15s, color .15s; }
+.skip-btn { position: relative; display: grid; place-items: center; border-color: transparent; background: transparent; color: var(--ink-3); transition: opacity .15s, background-color .15s, color .15s; }
+.skip-btn::before { content: ""; position: absolute; inset: -6px; } /* a 44px tap target around the 32px button */
 .skip-btn svg { width: 17px; height: 17px; }
 .skip-btn:hover { color: var(--navy-ink); background: var(--hover); }
 .skip-btn[aria-pressed="true"] { color: var(--navy-ink); background: var(--navy-soft); }
-@media (hover: hover) { .task:not(:hover):not(:focus-within):not(.skipped) .skip-btn { opacity: 0; } }
+@media (hover: hover) {
+  .task:not(:hover):not(:focus-within):not(.skipped) .skip-btn,
+  .nb-cell:not(:hover):not(:focus-within):not(:has(.skipped)) .nb-skip { opacity: 0; }
+}
 .task.skipped .task-label, .task.skipped .task-hint { color: var(--ink-3); }
 .task.skipped .check { border-style: dashed; opacity: .7; }
 .skip-tag { color: var(--ink-2); background: var(--sunk); }
@@ -596,6 +621,12 @@ body.hide-done .task.done, body.hide-done .task.skipped { display: none; }
 .edit-mode .nb.is-hidden .nb-face::after { content: "+"; background: var(--navy); }
 .nb.is-hidden .nb-face { box-shadow: inset 0 0 0 30px var(--veil); color: rgba(255, 255, 255, .6); }
 .nb.is-hidden .nb-name { color: var(--ink-3); }
+.nb-cell { position: relative; display: grid; }
+.nb-skip { position: absolute; top: 2px; right: 2px; width: 30px; height: 30px; }
+.nb-skip::before { inset: -4px; }
+.nb-skip svg { width: 15px; height: 15px; }
+.nb.skipped .nb-face { opacity: .4; }
+.nb.skipped .nb-name { color: var(--ink-3); }
 
 /* Your own tasks */
 .custom-form { display: flex; gap: 8px; margin: 12px 0 8px; }
@@ -695,6 +726,7 @@ body.hide-done .task.done, body.hide-done .task.skipped { display: none; }
 .fold-chevron { flex: none; width: 18px; height: 18px; color: var(--ink-3); transition: transform .2s; }
 .fold[open] > summary .fold-chevron { transform: rotate(180deg); }
 .fold-body { padding-bottom: 4px; }
+.list-in { animation: fade-in .15s ease-out; } /* a new category, or a section opened by hand */
 /* Long lists: headings stay at the top while you scroll through their items */
 .dex-section.fold > summary { position: sticky; top: var(--stick-top); z-index: 3; background: var(--surface); }
 .dex-section.fold:not(.area) > summary:hover { background: var(--hover); }
@@ -710,6 +742,12 @@ body.hide-done .task.done, body.hide-done .task.skipped { display: none; }
 .dex-section.fold > .fold-body { padding: 4px 4px 8px 14px; }
 .dex-sub.fold > summary { padding: 8px 10px; margin: 0 -10px; }
 .dex-section.fold:not(.area) > .fold-body { margin-left: 14px; padding-left: 14px; border-left: 2px solid var(--line); }
+/* A heading stuck to the top floats as a card. */
+.dex-section.fold > summary { transition: background .15s, box-shadow .2s; }
+.dex-section.fold > summary.stuck { box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px -12px rgba(16, 37, 90, .35); }
+.dex-section.area.fold > summary.stuck { box-shadow: inset 4px 0 0 var(--area), 0 0 0 1px var(--line-strong), 0 10px 24px -12px rgba(16, 37, 90, .35); }
+html[data-theme="dark"] .dex-section.fold > summary.stuck { box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px -8px rgba(0, 0, 0, .7); }
+html[data-theme="dark"] .dex-section.area.fold > summary.stuck { box-shadow: inset 4px 0 0 var(--area), 0 0 0 1px var(--line-strong), 0 10px 24px -8px rgba(0, 0, 0, .7); }
 
 /* Where creatures live: one colour per area */
 .area { --area: var(--navy-ink); --area-soft: var(--navy-soft); }
@@ -931,6 +969,8 @@ html[data-theme="dark"] .tier-gold { background: #4a3b12; color: var(--gold); }
   .on-dex .progress-card .progress-text { gap: 0; }
   .on-dex .progress-card .progress-text h2 { font-size: 13px; color: var(--ink-2); }
   .on-dex .progress-card .progress-sub { font-size: 15px; }
+  /* The reset clock is about the daily list; leaving it out on the Omnidex brings the list up onto the first screen. */
+  body:has(#tracker.on-dex) .sky .reset, body:has(#tracker.on-dex) .sky .reset-local { display: none; }
 }
 
 /* Wide screens: a sidebar with progress, the clock and the tabs */
@@ -987,15 +1027,19 @@ html[data-theme="dark"] .tier-gold { background: #4a3b12; color: var(--gold); }
   .progress-card .ring-wrap { width: 104px; height: 104px; }
   .progress-card .ring-label strong { font-size: 27px; }
   .progress-sub { font-size: 18px; }
-  .subtabs { grid-template-columns: repeat(3, 1fr); }
+  .subtabs { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+  .subtab { padding-block: 5px; }
   .scan-tip-go { display: none; }
   .dex-tools { grid-template-columns: minmax(0, 1fr); }
   .dex-grid { grid-template-columns: 1fr; gap: 0; }
   .dex-item { padding: 8px 6px; }
   .dish-tick, .dish-open { padding-block: 8px; }
+  .dish-tick { padding-inline: 12px; } /* 44px wide for fingers */
+  .dish-open { padding-left: 0; }
   .dex-section > .dex-head-row .dex-title { font-size: 19px; }
   .dex-section.area > .fold-body, .dex-section.area:not(.fold) > .dex-group { margin-left: 4px; padding-left: 10px; }
   .dex-section.fold > summary { padding: 12px; }
+  .dex-section.area > summary .dex-note { display: none; } /* the badge already says where; keeps the sticky heading short */
 }
 @media (max-width: 420px) {
   .planet { width: 72px; }

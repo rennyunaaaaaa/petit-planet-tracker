@@ -3,10 +3,14 @@
 // of view and holds still when the Motion setting is Reduced.
 import { $, reduceMotion } from "./dom.js";
 
+let burst = () => {};
+/** Send `n` shooting stars across the sky over about a second (does nothing while the sky is still). */
+export const shootingStars = (n) => burst(n);
+
 export function startSky() {
   const sky = $(".sky"), c = $("#stars"), ctx = c.getContext("2d");
   let reduce = reduceMotion(), visible = true;
-  let w = 0, h = 0, stars = [], blinks = [], shooting = null, nextShoot = 0;
+  let w = 0, h = 0, stars = [], blinks = [], shots = [], nextShoot = 0;
   let free = { x0: 0, x1: 0, y0: 0, y1: 0 };
   // Each body wanders inside the empty part of the sky on slow, never-quite-repeating loops.
   const bodies = [
@@ -71,14 +75,26 @@ export function startSky() {
       ctx.quadraticCurveTo(st.x, st.y, st.x, st.y - r); ctx.fill();
     } else { ctx.beginPath(); ctx.arc(st.x, st.y, st.r * grow, 0, Math.PI * 2); ctx.fill(); }
   }
+  const newShot = (start, dir = Math.random() < .5 ? -1 : 1) => ({
+    x: w * (.15 + Math.random() * .7), y: h * (.05 + Math.random() * .3),
+    dx: dir * (220 + Math.random() * 160), dy: 90 + Math.random() * 70, start, dur: 900 + Math.random() * 400,
+  });
+  // A celebration: a handful of stars, all heading the same way, a little apart.
+  burst = (n) => {
+    if (!running) return;
+    const now = performance.now(), dir = Math.random() < .5 ? -1 : 1;
+    for (let i = 0; i < n; i++) shots.push(newShot(now + i * 180 + Math.random() * 120, dir));
+  };
   function drawShooting(now) {
-    if (!shooting) {
-      if (now < nextShoot) return;
-      const dir = Math.random() < .5 ? -1 : 1;
-      shooting = { x: w * (.15 + Math.random() * .7), y: h * (.05 + Math.random() * .3), dx: dir * (220 + Math.random() * 160), dy: 90 + Math.random() * 70, start: now, dur: 900 + Math.random() * 400 };
-    }
-    const p = (now - shooting.start) / shooting.dur;
-    if (p >= 1) { shooting = null; nextShoot = now + 9000 + Math.random() * 14000; return; }
+    if (!shots.length && now >= nextShoot) shots.push(newShot(now));
+    shots = shots.filter((s) => {
+      const p = (now - s.start) / s.dur;
+      if (p >= 1) { nextShoot = now + 9000 + Math.random() * 14000; return false; }
+      if (p > 0) drawShot(s, p);
+      return true;
+    });
+  }
+  function drawShot(shooting, p) {
     const e = 1 - Math.pow(1 - p, 2), x = shooting.x + shooting.dx * e, y = shooting.y + shooting.dy * e;
     const tail = .22, tx = x - shooting.dx * tail, ty = y - shooting.dy * tail;
     const fade = Math.sin(Math.PI * p);
