@@ -395,19 +395,65 @@ body.hide-done .task.done { display: none; }
 
 .dex-tools { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 16px 0 4px; }
 .dex-tools input { min-height: 40px; }
+/* Headings: main category (area, or a top-level group) and sub-category */
+.dex-bulk { display: flex; gap: 16px; justify-content: flex-end; margin: 12px 0 -4px; }
+.dex-head-row { display: flex; align-items: center; gap: 12px; }
+.dex-head { flex: 1; min-width: 0; }
+.dex-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dex-section > .dex-head-row .dex-title { font-size: 21px; font-weight: 600; }
+.dex-group .dex-title { font-size: 17px; font-weight: 600; color: var(--ink); }
+.dex-section > .dex-head-row .count { font-size: 14px; }
+.dex-group .count { font-size: 13.5px; }
+.dex-note { margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+
 .dex-section { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .dex-section:first-child { margin-top: 16px; }
-.dex-section > .card-head h4 { font-size: 18px; }
-.dex-note { margin-top: 2px; }
-.dex-group { margin-top: 16px; }
+.dex-group { margin-top: 18px; }
 .dex-section .dex-group { margin-top: 12px; }
-.dex-group h4 { font-size: 16px; }
-.dex-group h5 { font-size: 14px; color: var(--ink-2); }
-.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 2px 8px; margin: 6px -6px 0; }
+
+/* Folds */
+.fold > summary { list-style: none; cursor: pointer; border-radius: var(--r-md); transition: background .15s; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary:hover { background: var(--hover); }
+.fold-chevron { flex: none; width: 18px; height: 18px; color: var(--ink-3); transition: transform .2s; }
+.fold[open] > summary .fold-chevron { transform: rotate(180deg); }
+.fold-body { padding-bottom: 4px; }
+.dex-group.fold { margin-top: 6px; }
+.dex-section .dex-group.fold { margin-top: 4px; }
+.dex-group.fold > summary { padding: 10px 10px; margin: 0 -10px; }
+.dex-group.fold:not(.dex-sub) { border-top: 1px solid var(--line); margin-top: 0; }
+.dex-group.fold:not(.dex-sub):first-child { border-top: 0; margin-top: 8px; }
+.dex-section.fold { border-top: 0; padding-top: 0; margin-top: 16px; }
+.dex-section.fold > summary { padding: 12px 14px; }
+.dex-section.fold > .fold-body { padding: 4px 4px 8px 14px; }
+.dex-sub.fold > summary { padding: 8px 10px; margin: 0 -10px; }
+
+/* Where creatures spawn: one colour per area */
+.area { --area: var(--navy); --area-soft: var(--navy-soft); }
+.area-hexia { --area: #c4476b; --area-soft: #fce9ef; }
+.area-taffeh { --area: #a8700a; --area-soft: #fcf0d4; }
+.area-both { --area: #2350b0; --area-soft: #e8eefc; }
+.area-snow { --area: #1f7fa3; --area-soft: #e0f2f8; }
+.dex-section.area { border-top: 0; padding-top: 0; }
+.dex-section.area > .dex-head-row {
+  padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--area-soft); box-shadow: inset 4px 0 0 var(--area);
+}
+.dex-section.area > summary.dex-head-row:hover { background: var(--area-soft); filter: brightness(.98); }
+.dex-section.area > .dex-head-row .dex-title { color: var(--area); }
+.dex-section.area > .fold-body, .dex-section.area:not(.fold) > .dex-group { margin-left: 14px; padding-left: 14px; border-left: 2px solid var(--area-soft); }
+.area-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; letter-spacing: .02em;
+  color: #fff; background: var(--area);
+}
+.dex-section.area .dex-note { color: var(--ink-2); }
+
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 8px; margin: 6px -6px 8px; }
 .dex-item {
-  font: inherit; font-size: 14px; font-weight: 700; text-align: left; color: var(--ink);
+  font: inherit; font-size: 15px; font-weight: 700; line-height: 1.3; text-align: left; color: var(--ink);
   display: flex; align-items: center; gap: 10px;
-  padding: 6px; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
+  padding: 7px 6px; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
   transition: background .15s;
 }
 .dex-item:hover { background: var(--hover); }
@@ -418,7 +464,7 @@ body.hide-done .task.done { display: none; }
 .dex-name { min-width: 0; overflow-wrap: anywhere; }
 .dex-tag {
   display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
-  font-size: 11px; font-weight: 700; background: var(--navy-soft); color: var(--navy); white-space: nowrap;
+  font-size: 11px; font-weight: 700; background: var(--area-soft, var(--sunk)); color: var(--area, var(--ink-2)); white-space: nowrap;
 }
 .dex-empty { text-align: center; padding: 16px 0 8px; }
 
@@ -467,7 +513,11 @@ dialog::backdrop { background: rgba(16, 37, 90, .5); }
   .scan-row { flex-direction: column; align-items: stretch; }
   .dex-tools { grid-template-columns: 1fr; }
   .subtabs { grid-template-columns: repeat(3, 1fr); }
-  .dex-grid { grid-template-columns: 1fr 1fr; }
+  .dex-grid { grid-template-columns: 1fr; gap: 0; }
+  .dex-item { padding: 8px 6px; }
+  .dex-section > .dex-head-row .dex-title { font-size: 19px; }
+  .dex-section.area > .fold-body, .dex-section.area:not(.fold) > .dex-group { margin-left: 4px; padding-left: 10px; }
+  .dex-section.fold > summary { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

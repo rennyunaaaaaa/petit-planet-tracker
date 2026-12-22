@@ -352,29 +352,80 @@
     const tags = cat.tags || {};
     const wrap = $("#dex-groups"); wrap.replaceChildren();
     let shownAny = false;
+    const fold = COLLAPSIBLE.has(cat.id);
+    $("#dex-bulk").hidden = !fold;
     for (const s of cat.sections) {
       const groups = [];
       for (const g of s.groups) {
         const names = g.names.filter(keep);
         if (!names.length) continue;
-        groups.push(el("section", { class: "dex-group" },
-          el("div", { class: "card-head" },
-            el(s.title ? "h5" : "h4", {}, g.group), countEl(countIn(g.names, have), g.names.length)),
-          el("div", { class: "dex-grid" }, names.map((n) => dexItem(n, have, tags[n])))));
+        groups.push(dexBlock(cat, {
+          key: groupKey(s, g), main: !s.title, title: g.group, fold, searching: !!q,
+          count: [countIn(g.names, have), g.names.length],
+          body: [el("div", { class: "dex-grid" }, names.map((n) => dexItem(n, have, tags[n])))],
+        }));
       }
       if (!groups.length) continue;
       shownAny = true;
       if (!s.title) { wrap.append(...groups); continue; }
       const sNames = s.groups.flatMap((g) => g.names);
-      wrap.append(el("section", { class: "dex-section" },
-        el("div", { class: "card-head" }, el("h4", {}, s.title), countEl(countIn(sNames, have), sNames.length)),
-        s.note ? el("p", { class: "muted small dex-note" }, s.note) : null,
-        groups));
+      groups.forEach((g) => g.classList.add("dex-sub"));
+      wrap.append(dexBlock(cat, {
+        key: "s:" + s.title, main: true, title: s.title, fold, searching: !!q, area: AREAS[s.title], note: s.note,
+        count: [countIn(sNames, have), sNames.length], body: groups, openByDefault: true,
+      }));
     }
     if (!shownAny) wrap.append(el("p", { class: "muted small dex-empty" },
       state.dexFilter === "missing" && !q ? `You've found every ${cat.noun[0]}.` : `No ${cat.noun[1]} match.`));
 
     renderScanResult();
+  }
+
+  // Long tabs fold into sections; creature areas get their own colour so it's clear where each spawns.
+  const COLLAPSIBLE = new Set(["creatures", "furniture", "clothing"]);
+  const AREAS = {
+    "Hexia": { cls: "area-hexia", badge: "Hexia only" },
+    "Taffeh": { cls: "area-taffeh", badge: "Taffeh only" },
+    "Hexia & Taffeh": { cls: "area-both", badge: "Both star systems" },
+    "Season of Snowfall islet": { cls: "area-snow", badge: "Islet only" },
+  };
+  const groupKey = (s, g) => "g:" + (s.title || "") + "/" + g.group;
+  const foldState = store.get(PREFIX + "dexOpen") || {};
+  const isOpen = (tab, key, dflt) => (foldState[tab] && key in foldState[tab] ? foldState[tab][key] : dflt);
+  function setOpen(tab, key, open) {
+    (foldState[tab] ||= {})[key] = open;
+    store.set(PREFIX + "dexOpen", foldState);
+  }
+  function setAllOpen(open) {
+    const cat = currentCat();
+    for (const s of cat.sections) {
+      if (s.title) setOpen(cat.id, "s:" + s.title, open);
+      for (const g of s.groups) setOpen(cat.id, groupKey(s, g), open);
+    }
+    renderDex();
+  }
+  const CHEVRON = () => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 16 16"); s.setAttribute("class", "fold-chevron"); s.setAttribute("aria-hidden", "true");
+    s.innerHTML = '<path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    return s;
+  };
+
+  /** One heading + its contents: a <details> fold on long tabs, a plain section otherwise. */
+  function dexBlock(cat, { key, main, title, count, body, fold, searching, area, note, openByDefault = false }) {
+    const cls = (main ? "dex-section" : "dex-group") + (area ? " area " + area.cls : "");
+    const head = el("div", { class: "dex-head" },
+      el("div", { class: "dex-title-row" },
+        el(main ? "h4" : "h5", { class: "dex-title" }, title),
+        area ? el("span", { class: "area-badge" }, area.badge) : null),
+      note ? el("p", { class: "dex-note" }, note) : null);
+    if (!fold) {
+      return el("section", { class: cls }, el("div", { class: "dex-head-row" }, head, countEl(...count)), ...body);
+    }
+    const d = el("details", { class: cls + " fold", open: searching || isOpen(cat.id, key, openByDefault) });
+    d.append(el("summary", { class: "dex-head-row" }, head, countEl(...count), CHEVRON()), el("div", { class: "fold-body" }, ...body));
+    d.addEventListener("toggle", () => { if (!state.dexQuery.trim()) setOpen(cat.id, key, d.open); });
+    return d;
   }
 
   function renderScanResult() {
@@ -650,6 +701,8 @@
   });
   $("#dex-files").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; scanFiles(f); });
   $("#dex-search").addEventListener("input", (e) => { state.dexQuery = e.target.value; renderDex(); });
+  $("#dex-expand").addEventListener("click", () => setAllOpen(true));
+  $("#dex-collapse").addEventListener("click", () => setAllOpen(false));
   for (const b of document.querySelectorAll(".dex-filter .chip")) {
     b.addEventListener("click", () => { state.dexFilter = b.dataset.filter; renderDex(); });
   }
