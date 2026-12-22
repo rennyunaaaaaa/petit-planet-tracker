@@ -7,11 +7,14 @@ A cosy, unofficial daily checklist for *Petit Planet*.
   Asia UTC+8, TW/HK/MO UTC+8); it's guessed from your time zone the first time and saved per username.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
-- **Move to another device** gives a code you paste on another phone/computer.
-- **Profile picture** – upload any PNG, JPG, WebP or GIF up to 1000 × 1000 (it's cropped to a square and
-  shrunk to 256 × 256). There's a step-by-step guide for dressing up your resident in
+- **Profile menu** (your name and picture, top right) holds Change profile picture, Move to another device
+  (a code you paste on another phone/computer) and Switch user.
+- **Fits any screen** – on computers the progress ring and tabs sit in a sidebar and the daily cards use two
+  columns when there's room; on phones it's a single column.
+- **Profile picture** – upload any PNG, JPG, WebP or GIF, then drag and zoom to crop it to a square (saved at
+  256 × 256). There's a step-by-step guide for dressing up your resident in
   [Outfit Studio](https://petitplanetdex.com/tools/outfit-studio) and downloading the picture. The picture is saved in
-  this browser and travels with the transfer code. Click your avatar (the pencil badge) to change it.
+  this browser and travels with the transfer code. Change it from the menu under your name, top right.
 - **Omnidex tab** – checklists for each Omnidex category, each on its own tab: Creatures (317, sorted by
   area: Hexia, Taffeh, both, or the Season of Snowfall islet), Plants (flowers and crop forms), Dishes,
   Furniture, Clothing and Miscellaneous items. Upload screenshots of an Omnidex category and the names that

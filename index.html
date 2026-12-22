@@ -39,6 +39,15 @@
       <circle cx="70" cy="80" r="5" fill="#e9b13f" opacity=".45"/>
     </svg>
 
+    <div class="topbar">
+      <button class="profile-btn" id="profile-btn" type="button"
+              aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" hidden>
+        <span class="profile-name" id="who"></span>
+        <span class="avatar avatar-sm" id="avatar" aria-hidden="true"></span>
+        <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
     <div class="sky-inner">
       <p class="eyebrow">Petit Planet</p>
       <h1>Daily Tracker</h1>
@@ -78,30 +87,35 @@
     </section>
 
     <!-- ===== Tracker ===== -->
-    <section id="tracker" hidden>
-      <div class="card profile">
-        <button class="avatar" id="avatar" type="button" aria-label="Change profile picture" title="Change profile picture"></button>
-        <div class="profile-text">
-          <h2 id="who"></h2>
-          <p class="small muted" id="streak-line"></p>
-          <div class="profile-actions">
-            <button class="link-btn" id="open-backup" type="button">Move to another device</button>
-            <button class="link-btn" id="switch-user" type="button">Switch user</button>
+    <section id="tracker" class="layout" hidden>
+      <aside class="side">
+        <div class="card progress-card">
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="50" class="ring-bg"/>
+              <circle cx="60" cy="60" r="50" class="ring-fg" id="ring-fg"/>
+            </svg>
+            <div class="ring-label" aria-hidden="true">
+              <strong id="ring-pct">0%</strong>
+              <span><span id="done-count">0</span><span id="total-count">/0</span></span>
+            </div>
+          </div>
+          <div class="progress-text">
+            <h2 class="progress-title">Today's progress</h2>
+            <p class="progress-sub" id="progress-sub" aria-live="polite"></p>
+            <p class="small muted" id="streak-line"></p>
           </div>
         </div>
-        <div class="ring-wrap" aria-live="polite">
-          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="50" class="ring-bg"/>
-            <circle cx="60" cy="60" r="50" class="ring-fg" id="ring-fg"/>
-          </svg>
-          <div class="ring-label"><strong id="done-count">0</strong><span id="total-count">/0</span></div>
-        </div>
-      </div>
 
-      <div class="tabs" role="tablist" aria-label="Views">
-        <button class="tab" id="tab-daily" type="button" role="tab" data-view="daily" aria-controls="view-daily">Daily</button>
-        <button class="tab" id="tab-dex" type="button" role="tab" data-view="dex" aria-controls="view-dex">Omnidex</button>
-      </div>
+        <div class="side-clock" id="side-clock" hidden></div>
+
+        <div class="tabs" role="tablist" aria-label="Views">
+          <button class="tab" id="tab-daily" type="button" role="tab" data-view="daily" aria-controls="view-daily">Daily</button>
+          <button class="tab" id="tab-dex" type="button" role="tab" data-view="dex" aria-controls="view-dex">Omnidex</button>
+        </div>
+      </aside>
+
+      <div class="content">
 
       <div id="view-daily" role="tabpanel" aria-labelledby="tab-daily">
         <div class="list-tools">
@@ -110,6 +124,7 @@
         </div>
         <p class="edit-hint">Hide anything you don't do: tap <b>−</b> next to a task, or tap a neighbour you haven't met. Hidden items don't count toward your total. Tap again to bring them back.</p>
 
+        <div class="daily-cols">
         <div id="groups"></div>
 
         <div class="card neighbours">
@@ -131,6 +146,7 @@
             <input id="custom-input" maxlength="80" placeholder="Add a daily task" />
             <button class="btn" type="submit">Add</button>
           </form>
+        </div>
         </div>
 
         <div class="all-done" id="all-done" hidden>
@@ -179,8 +195,24 @@
           <div id="dex-groups"></div>
         </div>
       </div>
+      </div>
     </section>
   </main>
+
+  <!-- ===== Profile menu ===== -->
+  <div class="scrim" id="profile-scrim" hidden></div>
+  <div class="menu profile-menu" id="profile-menu" role="menu" aria-labelledby="profile-btn" tabindex="-1" hidden>
+    <div class="profile-menu-head" aria-hidden="true">
+      <span class="avatar avatar-md" id="menu-avatar"></span>
+      <span class="menu-text">
+        <span class="menu-name" id="menu-name"></span>
+        <span class="menu-sub" id="menu-streak"></span>
+      </span>
+    </div>
+    <button class="menu-item" type="button" role="menuitem" data-act="picture">Change profile picture</button>
+    <button class="menu-item" type="button" role="menuitem" data-act="backup">Move to another device</button>
+    <button class="menu-item" type="button" role="menuitem" data-act="switch">Switch user</button>
+  </div>
 
   <!-- ===== Server menu (outside the header so it isn't clipped) ===== -->
   <ul class="menu" id="server-list" role="listbox" aria-label="Server" tabindex="-1" hidden></ul>
@@ -199,7 +231,21 @@
             </label>
             <button class="btn ghost" type="button" id="avatar-remove">Remove</button>
           </div>
-          <p class="small muted">PNG, JPG, WebP or GIF, up to 1000 &times; 1000 pixels. It's saved in this browser and included in your transfer code.</p>
+          <p class="small muted">PNG, JPG, WebP or GIF, any size. You'll crop it to a square next. It's saved in this browser and included in your transfer code.</p>
+        </div>
+      </div>
+      <div class="avatar-crop" id="avatar-crop" hidden>
+        <div class="crop-view" id="crop-view" tabindex="0" role="group" aria-label="Crop area. Drag, or use the arrow keys, to move the picture.">
+          <canvas id="crop-canvas"></canvas>
+        </div>
+        <div class="crop-tools">
+          <label for="crop-zoom" class="small">Zoom</label>
+          <input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1" />
+        </div>
+        <p class="small muted crop-hint">Drag the picture to choose what shows in the square.</p>
+        <div class="row end">
+          <button class="btn ghost" type="button" id="crop-cancel">Cancel</button>
+          <button class="btn primary" type="button" id="crop-save">Use picture</button>
         </div>
       </div>
       <p class="small error" id="avatar-error" hidden></p>
@@ -210,9 +256,9 @@
         <li>Open <a href="https://petitplanetdex.com/tools/outfit-studio" target="_blank" rel="noopener">Outfit Studio</a>. It opens in a new tab.</li>
         <li>Choose a full outfit set from the <strong>Outfits</strong> tab, or mix single pieces from <strong>Clothing</strong>.</li>
         <li>Use <strong>Appearance</strong> to set hair, eyes, makeup and colours.</li>
-        <li>Drag your resident to turn them, and press <strong>Close-up</strong> so the face fills the frame. Pictures are cut to a square from the top.</li>
+        <li>Drag your resident to turn them, and press <strong>Close-up</strong> so the face fills the frame.</li>
         <li>Click <strong>Share look</strong>, then <strong>Download PNG</strong>.</li>
-        <li>Come back to this tab, click <strong>Upload picture</strong> and choose the file you downloaded.</li>
+        <li>Come back to this tab, click <strong>Upload picture</strong>, choose the file you downloaded, then drag and zoom to frame your resident.</li>
       </ol>
       <p class="tiny muted">Outfit Studio is run by petitplanetdex.com, not by this tracker. Nothing is sent between the two sites.</p>
       <div class="row end">

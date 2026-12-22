@@ -226,6 +226,7 @@
     syncServerUI();
 
     $("#who").textContent = u.name;
+    $("#profile-btn").setAttribute("aria-label", `${u.name}: profile menu`);
     paintAvatar($("#avatar"), u);
 
     // Built-in groups
@@ -293,8 +294,16 @@
     $("#total-count").textContent = "/" + t.total;
     const frac = t.total ? t.done / t.total : 0;
     $("#ring-fg").style.strokeDashoffset = String(314.16 * (1 - frac));
+    $("#ring-pct").textContent = Math.round(frac * 100) + "%";
+    const left = t.total - t.done;
+    $("#progress-sub").textContent = !t.total ? "Nothing on your list today"
+      : left <= 0 ? `All ${t.total} done today`
+      : `${t.done} of ${t.total} done, ${left} to go`;
+    $(".progress-card").classList.toggle("complete", t.total > 0 && left <= 0);
     const s = streak(u);
-    $("#streak-line").textContent = s > 0 ? `${s}-day streak` : "Finish today's list to start a streak";
+    const streakText = s > 0 ? `${s}-day streak` : "Finish today's list to start a streak";
+    $("#streak-line").textContent = streakText;
+    $("#menu-streak").textContent = streakText;
     $("#all-done").hidden = !(t.total > 0 && t.done >= t.total);
   }
 
@@ -495,7 +504,8 @@
   // ---------- Views ----------
   function showGate() {
     state.user = null;
-    $("#tracker").hidden = true; $("#gate").hidden = false;
+    closeProfileMenu(false);
+    $("#tracker").hidden = true; $("#gate").hidden = false; $("#profile-btn").hidden = true;
     const known = $("#known-users"); known.replaceChildren();
     for (const name of store.get(PREFIX + "users") || []) {
       known.append(el("button", { class: "chip", type: "button", onclick: () => enter(name) }, name));
@@ -507,10 +517,75 @@
     if (!name || name.trim().length < 2) return;
     state.user = loadUser(name);
     saveUser();
-    $("#gate").hidden = true; $("#tracker").hidden = false;
+    $("#gate").hidden = true; $("#tracker").hidden = false; $("#profile-btn").hidden = false;
     state.edit = false; state.dexScan = null; $("#dex-status").hidden = true;
     render();
     tick(); // show this user's server and countdown straight away
+  }
+
+  // ---------- Profile menu (top right) ----------
+  const profileItems = () => [...$("#profile-menu").querySelectorAll(".menu-item")];
+  function placeProfileMenu() {
+    const r = $("#profile-btn").getBoundingClientRect(), menu = $("#profile-menu");
+    const w = Math.min(280, window.innerWidth - 16);
+    menu.style.width = w + "px";
+    menu.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + "px";
+    menu.style.top = r.bottom + 6 + "px";
+  }
+  function openProfileMenu(focusLast = false) {
+    const u = state.user; if (!u) return;
+    closeMenu(false);
+    $("#menu-name").textContent = u.name;
+    paintAvatar($("#menu-avatar"), u);
+    const menu = $("#profile-menu");
+    menu.hidden = false; placeProfileMenu();
+    $("#profile-scrim").hidden = false; document.body.classList.add("profile-open");
+    $("#profile-btn").setAttribute("aria-expanded", "true");
+    const items = profileItems();
+    (focusLast ? items[items.length - 1] : items[0]).focus();
+  }
+  function closeProfileMenu(refocus = true) {
+    const menu = $("#profile-menu");
+    if (menu.hidden) return;
+    menu.hidden = true;
+    $("#profile-scrim").hidden = true; document.body.classList.remove("profile-open");
+    $("#profile-btn").setAttribute("aria-expanded", "false");
+    if (refocus) $("#profile-btn").focus();
+  }
+  function profileAction(act) {
+    closeProfileMenu(act !== "switch");
+    if (act === "picture") openAvatar();
+    else if (act === "backup") openBackup();
+    else if (act === "switch") { store.set(PREFIX + "last", null); showGate(); }
+  }
+  function wireProfileMenu() {
+    const btn = $("#profile-btn"), menu = $("#profile-menu");
+    btn.addEventListener("click", () => (menu.hidden ? openProfileMenu() : closeProfileMenu()));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); openProfileMenu(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); openProfileMenu(true); }
+    });
+    for (const item of profileItems()) item.addEventListener("click", () => profileAction(item.dataset.act));
+    menu.addEventListener("keydown", (e) => {
+      const items = profileItems(), i = items.indexOf(document.activeElement), n = items.length;
+      let next = null;
+      if (e.key === "ArrowDown") next = (i + 1) % n;
+      else if (e.key === "ArrowUp") next = (i - 1 + n) % n;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = n - 1;
+      else if (e.key === "Escape") { e.preventDefault(); closeProfileMenu(); return; }
+      else if (e.key === "Tab") { closeProfileMenu(false); return; }
+      if (next != null) { e.preventDefault(); items[next].focus(); }
+    });
+    menu.addEventListener("pointermove", (e) => {
+      const item = e.target.closest(".menu-item");
+      if (item && document.activeElement !== item) item.focus({ preventScroll: true });
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) closeProfileMenu(false);
+    });
+    window.addEventListener("resize", () => closeProfileMenu(false));
+    window.addEventListener("scroll", () => { if (!menu.hidden) placeProfileMenu(); }, { passive: true });
   }
 
   // ---------- Server menu (a styled listbox; native <select> menus can't be styled) ----------
@@ -554,6 +629,7 @@
     menu.style.top = r.bottom + 6 + "px";
   }
   function openMenu() {
+    closeProfileMenu(false);
     menuActive = SERVER_IDS.indexOf(activeServer);
     renderMenu();
     $("#server-list").hidden = false;
@@ -617,7 +693,7 @@
   }
 
   // ---------- Profile picture (stored per username, outside the user object; carried in the transfer code) ----------
-  const AVATAR_MAX = 1000, AVATAR_OUT = 256, AVATAR_BYTES = 15 * 1024 * 1024;
+  const AVATAR_OUT = 256, AVATAR_BYTES = 25 * 1024 * 1024;
   const avatarKey = (name) => PREFIX + "avatar:" + normalise(name);
   const getAvatar = (name) => { try { return localStorage.getItem(avatarKey(name)); } catch { return mem[avatarKey(name)] ?? null; } };
   /** Only small image data URLs that this page made are accepted from a transfer code. */
@@ -638,7 +714,7 @@
   }
   function avatarError(msg) { const e = $("#avatar-error"); e.textContent = msg || ""; e.hidden = !msg; }
   function openAvatar() {
-    avatarError(""); syncAvatarDialog();
+    avatarError(""); endCrop(); syncAvatarDialog();
     const d = $("#avatar-dlg");
     if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
   }
@@ -652,28 +728,107 @@
     avatarError("");
     if (!file) return;
     if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return avatarError("Please choose a PNG, JPG, WebP or GIF picture.");
-    if (file.size > AVATAR_BYTES) return avatarError("That file is too large. Please choose one under 15 MB.");
+    if (file.size > AVATAR_BYTES) return avatarError("That file is too large. Please choose one under 25 MB.");
     let img;
     try { img = await loadImage(file); } catch { return avatarError("That picture couldn't be opened. Try saving it as a PNG or JPG."); }
-    const w = img.naturalWidth, h = img.naturalHeight;
-    if (!w || !h) return avatarError("That picture couldn't be opened. Try saving it as a PNG or JPG.");
-    if (w > AVATAR_MAX || h > AVATAR_MAX) {
-      return avatarError(`That picture is ${w} × ${h} pixels. Please use one that is 1000 × 1000 or smaller.`);
-    }
-    // Square crop: centred for wide pictures, from the top for tall ones (keeps the face in a full-body shot).
-    const side = Math.min(w, h);
-    const sx = (w - side) / 2, sy = h > w ? 0 : (h - side) / 2;
-    const out = Math.min(AVATAR_OUT, side);
+    if (!img.naturalWidth || !img.naturalHeight) return avatarError("That picture couldn't be opened. Try saving it as a PNG or JPG.");
+    startCrop(img);
+  }
+
+  // ----- Crop step: the square view is exactly what gets saved -----
+  // crop.scale = screen px per image px; crop.x / crop.y = image's top-left corner inside the view.
+  let crop = null;
+  const cropSize = () => $("#crop-view").clientWidth;
+  function clampCrop() {
+    const v = cropSize(), w = crop.img.naturalWidth * crop.scale, h = crop.img.naturalHeight * crop.scale;
+    crop.x = Math.min(0, Math.max(v - w, crop.x));
+    crop.y = Math.min(0, Math.max(v - h, crop.y));
+  }
+  function drawCrop() {
+    const cv = $("#crop-canvas"), v = cropSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(v * dpr)) { cv.width = cv.height = Math.round(v * dpr); }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, v, v);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(crop.img, crop.x, crop.y, crop.img.naturalWidth * crop.scale, crop.img.naturalHeight * crop.scale);
+  }
+  /** Zoom to `zoom` (1 = picture just fills the square), keeping the view point (px, py) still. */
+  function zoomCrop(zoom, px = cropSize() / 2, py = cropSize() / 2) {
+    zoom = Math.min(4, Math.max(1, zoom));
+    const next = crop.base * zoom, k = next / crop.scale;
+    crop.x = px - (px - crop.x) * k; crop.y = py - (py - crop.y) * k;
+    crop.scale = next; crop.zoom = zoom;
+    $("#crop-zoom").value = zoom;
+    clampCrop(); drawCrop();
+  }
+  function startCrop(img) {
+    $("#avatar-crop").hidden = false;
+    $("#avatar-dlg").querySelector(".avatar-pick").hidden = true;
+    const v = cropSize(), w = img.naturalWidth, h = img.naturalHeight;
+    const base = v / Math.min(w, h);
+    // Start centred for wide pictures and from the top for tall ones (keeps the face in a full-body shot).
+    crop = { img, base, scale: base, zoom: 1, x: (v - w * base) / 2, y: h > w ? 0 : (v - h * base) / 2 };
+    $("#crop-zoom").value = 1;
+    clampCrop(); drawCrop();
+    $("#crop-view").focus();
+  }
+  function endCrop() {
+    crop = null;
+    $("#avatar-crop").hidden = true;
+    $("#avatar-dlg").querySelector(".avatar-pick").hidden = false;
+  }
+  function saveCrop() {
+    if (!crop) return;
+    const v = cropSize();
+    const sx = -crop.x / crop.scale, sy = -crop.y / crop.scale, side = v / crop.scale;
+    const out = Math.max(1, Math.min(AVATAR_OUT, Math.round(side)));
     const c = document.createElement("canvas"); c.width = c.height = out;
     const ctx = c.getContext("2d");
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, sx, sy, side, side, 0, 0, out, out);
+    ctx.drawImage(crop.img, sx, sy, side, side, 0, 0, out, out);
     let data = c.toDataURL("image/webp", 0.9);
     if (!data.startsWith("data:image/webp")) data = c.toDataURL("image/png");
     try { localStorage.setItem(avatarKey(state.user.name), data); }
     catch { return avatarError("This browser has no room left to save the picture. Try a simpler image."); }
-    syncAvatarDialog(); paintAvatar($("#avatar"), state.user);
+    endCrop(); syncAvatarDialog(); paintAvatar($("#avatar"), state.user);
     toast("Profile picture updated");
+  }
+  function wireCrop() {
+    const view = $("#crop-view");
+    let drag = null;
+    view.addEventListener("pointerdown", (e) => {
+      if (!crop) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      view.setPointerCapture(e.pointerId); view.classList.add("dragging");
+    });
+    view.addEventListener("pointermove", (e) => {
+      if (!crop || !drag || e.pointerId !== drag.id) return;
+      crop.x += e.clientX - drag.x; crop.y += e.clientY - drag.y;
+      drag.x = e.clientX; drag.y = e.clientY;
+      clampCrop(); drawCrop();
+    });
+    const stop = () => { drag = null; view.classList.remove("dragging"); };
+    view.addEventListener("pointerup", stop); view.addEventListener("pointercancel", stop);
+    view.addEventListener("wheel", (e) => {
+      if (!crop) return;
+      e.preventDefault();
+      const r = view.getBoundingClientRect();
+      zoomCrop(crop.zoom * Math.exp(-e.deltaY / 400), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    view.addEventListener("keydown", (e) => {
+      if (!crop) return;
+      const step = e.shiftKey ? 40 : 10;
+      const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+      if (moves[e.key]) { e.preventDefault(); crop.x += moves[e.key][0]; crop.y += moves[e.key][1]; clampCrop(); drawCrop(); }
+      else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomCrop(crop.zoom * 1.15); }
+      else if (e.key === "-") { e.preventDefault(); zoomCrop(crop.zoom / 1.15); }
+      else if (e.key === "Enter") { e.preventDefault(); saveCrop(); }
+    });
+    $("#crop-zoom").addEventListener("input", (e) => crop && zoomCrop(+e.target.value));
+    $("#crop-cancel").addEventListener("click", () => { endCrop(); avatarError(""); });
+    $("#crop-save").addEventListener("click", saveCrop);
+    $("#avatar-dlg").addEventListener("close", endCrop);
   }
   function removeAvatar() {
     try { localStorage.removeItem(avatarKey(state.user.name)); } catch { delete mem[avatarKey(state.user.name)]; }
@@ -741,12 +896,11 @@
 
   // ---------- Wire up ----------
   $("#gate-form").addEventListener("submit", (e) => { e.preventDefault(); enter($("#username").value); });
-  $("#switch-user").addEventListener("click", () => { store.set(PREFIX + "last", null); showGate(); });
   $("#toggle-done").addEventListener("click", () => { state.hideDone = !state.hideDone; store.set(PREFIX + "hideDone", state.hideDone); render(); });
   $("#toggle-edit").addEventListener("click", () => { state.edit = !state.edit; render(); });
-  $("#open-backup").addEventListener("click", openBackup);
-  $("#avatar").addEventListener("click", openAvatar);
+  wireProfileMenu();
   $("#avatar-remove").addEventListener("click", removeAvatar);
+  wireCrop();
   $("#avatar-file").addEventListener("change", async (e) => {
     const input = e.target, btn = input.closest(".file-btn");
     btn.classList.add("busy");
@@ -796,6 +950,25 @@
     if (state.user && e.key === userKey(normalise(state.user.name))) { state.user = loadUser(state.user.name); render(); }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+
+  // ---------- Page width: fill a 16:9 screen, no wider ----------
+  // On screens wider than 16:9 (e.g. 21:9) the content stops at the width a 16:9 screen of the same
+  // height would have, and only the background stretches.
+  function sizePage() {
+    const w = Math.max(1280, Math.round((screen.height || 1080) * 16 / 9));
+    document.documentElement.style.setProperty("--page-max", w + "px");
+  }
+  // On wide screens the reset countdown and server picker live in the sidebar; elsewhere in the header.
+  const wideMq = matchMedia("(min-width: 1000px)");
+  function placeClock() {
+    const slot = $("#side-clock"), wide = wideMq.matches;
+    const target = wide ? slot : $(".sky-inner");
+    if ($("#reset").parentElement !== target) { closeMenu(false); target.append($("#reset"), $("#reset-local")); }
+    slot.hidden = !wide;
+  }
+  sizePage(); placeClock();
+  window.addEventListener("resize", sizePage);
+  wideMq.addEventListener("change", placeClock);
 
   drawStars();
   const last = store.get(PREFIX + "last");
