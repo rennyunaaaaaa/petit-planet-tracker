@@ -226,8 +226,7 @@
     syncServerUI();
 
     $("#who").textContent = u.name;
-    $("#avatar").textContent = u.name.charAt(0).toUpperCase();
-    $("#avatar").style.background = `linear-gradient(145deg, ${colourFor(u.name)}, #3f8f86)`;
+    paintAvatar($("#avatar"), u);
 
     // Built-in groups
     const groups = $("#groups"); groups.replaceChildren();
@@ -617,6 +616,69 @@
     if (state.user && rollDay(state.user)) { saveUser(); render(); toast("A new day: your list has been reset"); }
   }
 
+  // ---------- Profile picture (this browser only, kept out of the transfer code) ----------
+  const AVATAR_MAX = 1000, AVATAR_OUT = 256, AVATAR_BYTES = 15 * 1024 * 1024;
+  const avatarKey = (name) => PREFIX + "avatar:" + normalise(name);
+  const getAvatar = (name) => { try { return localStorage.getItem(avatarKey(name)); } catch { return mem[avatarKey(name)] ?? null; } };
+  function paintAvatar(node, u) {
+    const pic = getAvatar(u.name);
+    node.replaceChildren();
+    node.classList.toggle("has-pic", !!pic);
+    if (pic) { node.style.background = ""; node.append(el("img", { src: pic, alt: "" })); }
+    else {
+      node.textContent = u.name.charAt(0).toUpperCase();
+      node.style.background = `linear-gradient(145deg, ${colourFor(u.name)}, #3f8f86)`;
+    }
+  }
+  function syncAvatarDialog() {
+    paintAvatar($("#avatar-preview"), state.user);
+    $("#avatar-remove").hidden = !getAvatar(state.user.name);
+  }
+  function avatarError(msg) { const e = $("#avatar-error"); e.textContent = msg || ""; e.hidden = !msg; }
+  function openAvatar() {
+    avatarError(""); syncAvatarDialog();
+    const d = $("#avatar-dlg");
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+  }
+  const loadImage = (file) => new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("decode")); };
+    img.src = url;
+  });
+  async function setAvatarFromFile(file) {
+    avatarError("");
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return avatarError("Please choose a PNG, JPG, WebP or GIF picture.");
+    if (file.size > AVATAR_BYTES) return avatarError("That file is too large. Please choose one under 15 MB.");
+    let img;
+    try { img = await loadImage(file); } catch { return avatarError("That picture couldn't be opened. Try saving it as a PNG or JPG."); }
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return avatarError("That picture couldn't be opened. Try saving it as a PNG or JPG.");
+    if (w > AVATAR_MAX || h > AVATAR_MAX) {
+      return avatarError(`That picture is ${w} × ${h} pixels. Please use one that is 1000 × 1000 or smaller.`);
+    }
+    // Square crop: centred for wide pictures, from the top for tall ones (keeps the face in a full-body shot).
+    const side = Math.min(w, h);
+    const sx = (w - side) / 2, sy = h > w ? 0 : (h - side) / 2;
+    const out = Math.min(AVATAR_OUT, side);
+    const c = document.createElement("canvas"); c.width = c.height = out;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, out, out);
+    let data = c.toDataURL("image/webp", 0.9);
+    if (!data.startsWith("data:image/webp")) data = c.toDataURL("image/png");
+    try { localStorage.setItem(avatarKey(state.user.name), data); }
+    catch { return avatarError("This browser has no room left to save the picture. Try a simpler image."); }
+    syncAvatarDialog(); paintAvatar($("#avatar"), state.user);
+    toast("Profile picture updated");
+  }
+  function removeAvatar() {
+    try { localStorage.removeItem(avatarKey(state.user.name)); } catch { delete mem[avatarKey(state.user.name)]; }
+    avatarError(""); syncAvatarDialog(); paintAvatar($("#avatar"), state.user);
+    toast("Profile picture removed");
+  }
+
   // ---------- Backup / move device ----------
   const encode = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
   const decode = (str) => JSON.parse(decodeURIComponent(escape(atob(str.trim()))));
@@ -674,6 +736,14 @@
   $("#toggle-done").addEventListener("click", () => { state.hideDone = !state.hideDone; store.set(PREFIX + "hideDone", state.hideDone); render(); });
   $("#toggle-edit").addEventListener("click", () => { state.edit = !state.edit; render(); });
   $("#open-backup").addEventListener("click", openBackup);
+  $("#avatar").addEventListener("click", openAvatar);
+  $("#open-avatar").addEventListener("click", openAvatar);
+  $("#avatar-remove").addEventListener("click", removeAvatar);
+  $("#avatar-file").addEventListener("change", async (e) => {
+    const input = e.target, btn = input.closest(".file-btn");
+    btn.classList.add("busy");
+    try { await setAvatarFromFile(input.files[0]); } finally { btn.classList.remove("busy"); input.value = ""; }
+  });
   $("#copy-code").addEventListener("click", async () => {
     const ta = $("#backup-code");
     try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand?.("copy"); }

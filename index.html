@@ -80,11 +80,12 @@
     <!-- ===== Tracker ===== -->
     <section id="tracker" hidden>
       <div class="card profile">
-        <div class="avatar" id="avatar" aria-hidden="true"></div>
+        <button class="avatar" id="avatar" type="button" aria-label="Change profile picture" title="Change profile picture"></button>
         <div class="profile-text">
           <h2 id="who"></h2>
           <p class="small muted" id="streak-line"></p>
           <div class="profile-actions">
+            <button class="link-btn" id="open-avatar" type="button">Profile picture</button>
             <button class="link-btn" id="open-backup" type="button">Move to another device</button>
             <button class="link-btn" id="switch-user" type="button">Switch user</button>
           </div>
@@ -184,6 +185,42 @@
 
   <!-- ===== Server menu (outside the header so it isn't clipped) ===== -->
   <ul class="menu" id="server-list" role="listbox" aria-label="Server" tabindex="-1" hidden></ul>
+
+  <!-- ===== Profile picture dialog ===== -->
+  <dialog id="avatar-dlg" aria-labelledby="avatar-dlg-title">
+    <form method="dialog" class="dialog-body">
+      <h3 id="avatar-dlg-title">Profile picture</h3>
+      <div class="avatar-pick">
+        <div class="avatar avatar-lg" id="avatar-preview" aria-hidden="true"></div>
+        <div class="avatar-pick-text">
+          <div class="row wrap">
+            <label class="btn primary file-btn">
+              Upload picture
+              <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only" />
+            </label>
+            <button class="btn ghost" type="button" id="avatar-remove">Remove</button>
+          </div>
+          <p class="small muted">PNG, JPG, WebP or GIF, up to 1000 &times; 1000 pixels. It stays in this browser only.</p>
+        </div>
+      </div>
+      <p class="small error" id="avatar-error" hidden></p>
+
+      <h4 class="steps-title">Dress up your resident</h4>
+      <p class="small muted">Make a picture of your own resident in Outfit Studio, a free tool on petitplanetdex.com, then upload it here.</p>
+      <ol class="steps">
+        <li>Open <a href="https://petitplanetdex.com/tools/outfit-studio" target="_blank" rel="noopener">Outfit Studio</a>. It opens in a new tab.</li>
+        <li>Choose a full outfit set from the <strong>Outfits</strong> tab, or mix single pieces from <strong>Clothing</strong>.</li>
+        <li>Use <strong>Appearance</strong> to set hair, eyes, makeup and colours.</li>
+        <li>Drag your resident to turn them, and press <strong>Close-up</strong> so the face fills the frame. Pictures are cut to a square from the top.</li>
+        <li>Click <strong>Share look</strong>, then <strong>Download PNG</strong>.</li>
+        <li>Come back to this tab, click <strong>Upload picture</strong> and choose the file you downloaded.</li>
+      </ol>
+      <p class="tiny muted">Outfit Studio is run by petitplanetdex.com, not by this tracker. Nothing is sent between the two sites.</p>
+      <div class="row end">
+        <button class="btn ghost" value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- ===== Backup dialog ===== -->
   <dialog id="backup">
