@@ -469,6 +469,11 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 }
 .seg-ready > .seg-thumb { transition: transform .42s var(--glide), width .42s var(--glide), height .42s var(--glide); }
 .has-thumb > button { position: relative; }
+/* The chosen option can be dragged along the switch like a slider */
+.has-thumb { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.has-thumb > .tab[aria-selected="true"], .has-thumb > .chip[aria-pressed="true"] { cursor: grab; }
+.has-thumb.dragging, .has-thumb.dragging > button { cursor: grabbing; }
+.has-thumb.dragging > .seg-thumb { transition: none; }
 .has-thumb > .tab[aria-selected="true"], .has-thumb > .chip[aria-pressed="true"] { background: transparent; box-shadow: none; }
 
 /* Avatars: a picture, or an initial on a colour */
