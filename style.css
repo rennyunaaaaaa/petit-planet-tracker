@@ -528,7 +528,25 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 11; stroke-linecap: round; }
 .ring-bg { stroke: var(--sunk); }
-.ring-fg { stroke: var(--gold); stroke-dasharray: 314.16; stroke-dashoffset: 314.16; transition: stroke-dashoffset .5s cubic-bezier(.3, 1.4, .5, 1); }
+.ring-fg { stroke: var(--gold); stroke-dasharray: 314.16; stroke-dashoffset: 314.16; transition: stroke-dashoffset .5s cubic-bezier(.3, 1.4, .5, 1), stroke .3s; }
+/* On the Omnidex the card swaps the ring for a bar per category */
+.progress-card.dex-mode { flex-direction: column; align-items: stretch; text-align: left; gap: 14px; }
+.progress-card.dex-mode .ring-wrap { display: none; }
+.dex-bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 18px; }
+.dex-bar {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px;
+  margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: var(--r-lg); background: transparent;
+  font: inherit; font-size: 13px; font-weight: 700; text-align: left; color: var(--ink); cursor: pointer;
+  transition: background .15s;
+}
+.dex-bar:hover { background: var(--hover); }
+.dex-bar.current { background: var(--navy-soft); }
+.dex-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dex-bar-count { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dex-bar-track { grid-column: 1 / -1; height: 8px; border-radius: var(--r-lg); background: var(--sunk); overflow: hidden; }
+.dex-bar-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--navy-ink); transition: width .5s var(--glide), background-color .3s; }
+.dex-bar.current .dex-bar-label { color: var(--navy-ink); }
+.dex-bar.full .dex-bar-fill { background: var(--leaf); }
 .ring-label { position: absolute; inset: 0; display: grid; place-content: center; font-family: var(--display); text-align: center; line-height: 1; }
 .ring-label strong { font-size: 32px; font-weight: 600; }
 .ring-label > span { margin-top: 4px; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -965,15 +983,13 @@ html[data-theme="dark"] .tier-gold { background: #4a3b12; color: var(--gold); }
   .profile-name { max-width: 200px; }
   .profile-btn.over-page { padding: 4px; gap: 0; }
   .profile-btn.over-page .profile-name, .profile-btn.over-page .chevron { max-width: 0; opacity: 0; }
-  /* On the Omnidex the daily progress card shrinks to a slim bar, so the list starts higher. */
-  .progress-card { transition: padding .3s var(--glide), gap .3s var(--glide); }
-  .progress-card .ring-wrap { transition: width .3s var(--glide), height .3s var(--glide); }
-  .on-dex .progress-card { padding: 10px 16px; gap: 14px; }
-  .on-dex .progress-card .ring-wrap { width: 40px; height: 40px; }
-  .on-dex .progress-card .ring-label, .on-dex #streak-line { display: none; }
+  /* On the Omnidex the progress card is kept compact, so the list starts higher. */
+  .on-dex .progress-card { padding: 12px 16px; gap: 10px; }
   .on-dex .progress-card .progress-text { gap: 0; }
   .on-dex .progress-card .progress-text h2 { font-size: 13px; color: var(--ink-2); }
   .on-dex .progress-card .progress-sub { font-size: 15px; }
+  .on-dex .dex-bars { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px 16px; }
+  .on-dex .dex-bar-track { height: 6px; }
   /* The reset clock is about the daily list; leaving it out on the Omnidex brings the list up onto the first screen. */
   body:has(#tracker.on-dex) .sky .reset, body:has(#tracker.on-dex) .sky .reset-local { display: none; }
 }
@@ -1032,8 +1048,7 @@ html[data-theme="dark"] .tier-gold { background: #4a3b12; color: var(--gold); }
   .progress-card .ring-wrap { width: 104px; height: 104px; }
   .progress-card .ring-label strong { font-size: 27px; }
   .progress-sub { font-size: 18px; }
-  .subtabs { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
-  .subtab { padding-block: 5px; }
+  .subtabs { display: none; } /* phones pick a category from the bars in the progress card */
   .scan-tip-go { display: none; }
   .dex-tools { grid-template-columns: minmax(0, 1fr); }
   .dex-grid { grid-template-columns: 1fr; gap: 0; }

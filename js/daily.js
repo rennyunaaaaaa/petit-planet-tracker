@@ -2,9 +2,11 @@
 import { TASKS, NEIGHBOURS } from "../data/tasks.js";
 import { $, el, checkIcon, moonIcon, colourFor, reduceMotion, later } from "./dom.js";
 import { shootingStars } from "./sky.js";
+import { OMNIDEX } from "../data/omnidex.js";
+import { NAMES, switchCategory } from "./dex.js";
 import { state, render, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
-import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak } from "./user.js";
+import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak, haveOf } from "./user.js";
 import { toast, undoToast, countEl, setCount } from "./ui.js";
 
 const RING = 314.16; // the progress ring's circumference (2π × 50)
@@ -156,20 +158,69 @@ function drawCustom(u) {
   }));
 }
 
+/** The progress card follows the view: today's ring on Daily, a bar for each category on the Omnidex. */
+let shownMode = "";
 function drawProgress(u) {
-  const t = totals(u), left = t.total - t.done, frac = t.total ? t.done / t.total : 0;
-  shownDone = t.done;
+  const day = totals(u);
+  shownDone = day.done; // commit() compares against today's list, whichever view is showing
+  const dex = state.view === "dex";
+  const t = dex ? drawDexBars(u) : day;
+  const left = t.total - t.done, frac = t.total ? t.done / t.total : 0;
   const complete = t.total > 0 && left <= 0;
-  $("#done-count").textContent = t.done;
-  $("#total-count").textContent = "/" + t.total;
-  $("#ring-fg").style.strokeDashoffset = String(RING * (1 - frac));
-  $("#ring-pct").textContent = Math.round(frac * 100) + "%";
-  $("#progress-sub").textContent = !t.total ? "Nothing on your list today"
+  const n = (x) => x.toLocaleString("en");
+  if (!dex) { // the ring is today's list only, so it never swings through the Omnidex's numbers
+    $("#done-count").textContent = t.done;
+    $("#total-count").textContent = "/" + t.total;
+    $("#ring-fg").style.strokeDashoffset = String(RING * (1 - frac));
+    $("#ring-pct").textContent = Math.round(frac * 100) + "%";
+  }
+  $(".progress-title").textContent = dex ? "Omnidex progress" : "Today's progress";
+  $("#progress-sub").textContent = dex
+    ? (complete ? `All ${n(t.total)} found` : `${n(t.done)} of ${n(t.total)} found`)
+    : !t.total ? "Nothing on your list today"
     : complete ? `All ${t.total} done today`
     : `${t.done} of ${t.total} done, ${left} to go`;
-  $(".progress-card").classList.toggle("complete", complete);
+  const card = $(".progress-card");
+  card.classList.toggle("complete", complete);
+  card.classList.toggle("dex-mode", dex);
   $("#streak-line").textContent = streakText(u);
-  $("#all-done").hidden = !complete;
+  $("#streak-line").hidden = dex;
+  $("#dex-bars").hidden = !dex;
+  $("#all-done").hidden = dex || !complete;
+  // Switching view swaps what the card shows: fade the words in rather than snapping.
+  const mode = dex ? "dex" : "daily";
+  if (shownMode && mode !== shownMode && !reduceMotion()) {
+    for (const node of [card.querySelector(".progress-text"), $("#dex-bars"), card.querySelector(".ring-wrap")]) {
+      node.classList.remove("list-in"); void node.offsetWidth; node.classList.add("list-in");
+    }
+  }
+  shownMode = mode;
+}
+
+/** One bar per Omnidex category (made once and updated, so the bars glide); returns the overall count.
+ *  Tapping a bar opens that category: on phones the bars stand in for the category buttons. */
+function drawDexBars(u) {
+  const box = $("#dex-bars");
+  if (!box.children.length) {
+    box.append(...OMNIDEX.map((c) => el("button", {
+      class: "dex-bar", type: "button", dataset: { cat: c.id }, "data-fk": "bar:" + c.id, onclick: () => switchCategory(c.id),
+    },
+      el("span", { class: "dex-bar-label" }, c.label),
+      el("span", { class: "dex-bar-count" }),
+      el("span", { class: "dex-bar-track", "aria-hidden": "true" }, el("span", { class: "dex-bar-fill" })))));
+  }
+  let done = 0, total = 0;
+  for (const c of OMNIDEX) {
+    const have = haveOf(u, c.id), all = NAMES[c.id], n = all.filter((name) => have[name]).length;
+    done += n; total += all.length;
+    const bar = box.querySelector(`[data-cat="${c.id}"]`);
+    bar.querySelector(".dex-bar-count").textContent = `${n.toLocaleString("en")}/${all.length.toLocaleString("en")}`;
+    bar.querySelector(".dex-bar-fill").style.width = (all.length ? (n / all.length) * 100 : 0) + "%";
+    bar.classList.toggle("current", c.id === state.dexTab);
+    bar.setAttribute("aria-pressed", c.id === state.dexTab);
+    bar.classList.toggle("full", n === all.length);
+  }
+  return { done, total };
 }
 
 function drawDaily() {

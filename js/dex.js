@@ -16,7 +16,7 @@ export const currentCat = () => OMNIDEX.find((c) => c.id === state.dexTab);
 
 const countIn = (names, have) => names.reduce((n, name) => n + (have[name] ? 1 : 0), 0);
 
-function switchCategory(id, keepQuery = false) {
+export function switchCategory(id, keepQuery = false) {
   if (id === state.dexTab) return;
   state.dexTab = id;
   state.scan = null;
