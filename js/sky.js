@@ -1,11 +1,25 @@
-// The sky header: stars that blink at random, the odd shooting star, and planets that drift slowly
-// around the empty part of the sky, never over the title or the clock. It rests when scrolled out
+// The sky header: stars that blink at random, the odd shooting star, the season (snow, falling leaves,
+// cherry petals or fireflies), and planets that drift slowly around the empty part of the sky, never
+// over the title or the clock. It rests when scrolled out
 // of view and holds still when the Motion setting is Reduced.
 import { $, reduceMotion } from "./dom.js";
 
-let burst = () => {};
-/** Send `n` shooting stars across the sky over about a second (does nothing while the sky is still). */
-export const shootingStars = (n) => burst(n);
+let shower = () => {}, festive = false;
+/** The day was just finished: a heavy meteor shower, led by one big bright star (nothing while the sky is still). */
+export const meteorShower = () => shower();
+/** Once the day is done the sky stays livelier, with shooting stars every few seconds instead of now and then. */
+export function setFestive(on) { festive = !!on; }
+
+/** The season where the visitor is, from the date and (for the hemisphere) their time zone.
+    Months follow the weather calendar: Dec to Feb is winter up north. `?season=summer` previews one. */
+export function currentSeason(date = new Date()) {
+  const asked = new URLSearchParams(location.search).get("season");
+  if (["spring", "summer", "autumn", "winter"].includes(asked)) return asked;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  const south = /^(Australia|Antarctica)\/|^Pacific\/(Auckland|Chatham|Fiji|Tongatapu|Apia|Noumea|Efate)|^America\/(Sao_Paulo|Argentina|Santiago|Montevideo|Asuncion|La_Paz|Lima)|^Africa\/(Johannesburg|Maputo|Harare|Lusaka|Windhoek|Gaborone|Maseru|Mbabane|Blantyre|Lubumbashi)|^Indian\/(Mauritius|Reunion|Antananarivo)/.test(tz);
+  const m = (date.getMonth() + (south ? 6 : 0)) % 12;
+  return ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][m];
+}
 
 export function startSky() {
   const sky = $(".sky"), c = $("#stars"), ctx = c.getContext("2d");
@@ -21,6 +35,8 @@ export function startSky() {
   ].filter((b) => b.el);
   const wisp = $(".wisp");
   const t0 = Math.random() * 1000; // a different sky each visit
+  const season = currentSeason();
+  let bits = []; // the season's snowflakes, leaves, petals or fireflies
 
   /** Boxes of the title, clock and text (relative to the sky), so planets stay clear of anything you read. */
   function textBoxes() {
@@ -45,6 +61,7 @@ export function startSky() {
       a: .35 + rnd() * .5, p: rnd() * Math.PI * 2, s: .15 + rnd() * .35, big: rnd() < .06,
     }));
     blinks = [];
+    fitBits();
     const top = $(".topbar").getBoundingClientRect().bottom; // the topbar floats (fixed); the sky starts at the top of the page
     free = { x0: 0, x1: w - 12, y0: Math.max(12, top + 6), y1: h - 44 };
     const texts = textBoxes(), fh = free.y1 - free.y0;
@@ -79,30 +96,45 @@ export function startSky() {
     x: w * (.15 + Math.random() * .7), y: h * (.05 + Math.random() * .3),
     dx: dir * (220 + Math.random() * 160), dy: 90 + Math.random() * 70, start, dur: 900 + Math.random() * 400,
   });
-  // A celebration: a handful of stars, all heading the same way, a little apart.
-  burst = (n) => {
+  // The big one: starts near one edge, crosses most of the sky slowly, with a long golden tail.
+  const heavyShot = (start, dir) => ({
+    x: w * (dir > 0 ? .08 : .92), y: h * (.06 + Math.random() * .1),
+    dx: dir * w * (.6 + Math.random() * .15), dy: h * (.35 + Math.random() * .15), start, dur: 1900, heavy: true,
+  });
+  // A shower: the big star first, then a stream of ordinary ones all heading the same way.
+  shower = () => {
     if (!running) return;
     const now = performance.now(), dir = Math.random() < .5 ? -1 : 1;
-    for (let i = 0; i < n; i++) shots.push(newShot(now + i * 180 + Math.random() * 120, dir));
+    shots.push(heavyShot(now, dir));
+    for (let i = 0; i < 14; i++) shots.push(newShot(now + 250 + i * 170 + Math.random() * 140, dir));
   };
+  // A calm sky sends one now and then; a finished day's sky every few seconds, sometimes two at once.
+  const gap = () => festive ? 1200 + Math.random() * 2600 : 9000 + Math.random() * 14000;
   function drawShooting(now) {
-    if (!shots.length && now >= nextShoot) shots.push(newShot(now));
+    if (festive && nextShoot - now > 4000 && Number.isFinite(nextShoot)) nextShoot = now + gap(); // just turned festive
+    if (shots.length < (festive ? 2 : 1) && now >= nextShoot) { shots.push(newShot(now)); nextShoot = now + (festive ? gap() : Infinity); }
     shots = shots.filter((s) => {
       const p = (now - s.start) / s.dur;
-      if (p >= 1) { nextShoot = now + 9000 + Math.random() * 14000; return false; }
+      if (p >= 1) { if (!festive || !Number.isFinite(nextShoot)) nextShoot = now + gap(); return false; }
       if (p > 0) drawShot(s, p);
       return true;
     });
   }
   function drawShot(shooting, p) {
+    const big = shooting.heavy;
     const e = 1 - Math.pow(1 - p, 2), x = shooting.x + shooting.dx * e, y = shooting.y + shooting.dy * e;
-    const tail = .22, tx = x - shooting.dx * tail, ty = y - shooting.dy * tail;
+    const tail = big ? .38 : .22, tx = x - shooting.dx * tail, ty = y - shooting.dy * tail;
     const fade = Math.sin(Math.PI * p);
     const g = ctx.createLinearGradient(tx, ty, x, y);
-    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, `rgba(255,248,220,${.9 * fade})`);
-    ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, big ? `rgba(255,226,140,${fade})` : `rgba(255,248,220,${.9 * fade})`);
+    ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = big ? 3.4 : 1.6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-    ctx.fillStyle = `rgba(255,255,255,${fade})`; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+    if (big) { // a soft glow round the head
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, 14);
+      halo.addColorStop(0, `rgba(255,240,190,${.75 * fade})`); halo.addColorStop(1, "rgba(255,240,190,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = `rgba(255,255,255,${fade})`; ctx.beginPath(); ctx.arc(x, y, big ? 3 : 1.6, 0, Math.PI * 2); ctx.fill();
   }
   function placeBodies(t) {
     for (const b of bodies) {
@@ -119,6 +151,80 @@ export function startSky() {
       const y = h * .42 + 6 * Math.sin(t / 7);
       wisp.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
     }
+  }
+
+  // Seasons: a light scatter drifting through the sky, never so many that it gets busy.
+  const LEAF = ["#e8833a", "#d9572b", "#f0b340", "#b8562a"], PETAL = ["#ffd3e2", "#ffc1d6", "#fff0f5"];
+  function newBit(anywhere) {
+    const r = Math.random;
+    const b = { x: r() * w, y: anywhere ? r() * h : -12, ph: r() * Math.PI * 2, sw: .4 + r() * .8 };
+    if (season === "winter") Object.assign(b, { size: 3 + r() * 3.5, vy: 16 + r() * 20, a: .6 + r() * .35, rot: r() * 1.05, spin: (r() - .5) * .8 });
+    else if (season === "autumn") Object.assign(b, { size: 7.5 + r() * 4, vy: 18 + r() * 14, rot: r() * 6.3, spin: (r() - .5) * 2.4, color: LEAF[Math.floor(r() * LEAF.length)] });
+    else if (season === "spring") Object.assign(b, { size: 4 + r() * 2.5, vy: 12 + r() * 10, rot: r() * 6.3, spin: (r() - .5) * 3, color: PETAL[Math.floor(r() * PETAL.length)] });
+    else Object.assign(b, { y: h * (.35 + r() * .6), vx: (r() - .5) * 10, vy: (r() - .5) * 6, size: 1.6 + r() * 1, blink: .5 + r() * .7 });
+    return b;
+  }
+  // Resizes keep the bits already falling and only add or drop a few, so nothing jumps.
+  function fitBits() {
+    const per = { winter: 9000, autumn: 13000, spring: 13000, summer: 16000 }[season];
+    const n = Math.max(6, Math.min(season === "winter" ? 48 : 32, Math.round(w * h / per)));
+    bits = bits.slice(0, n);
+    while (bits.length < n) bits.push(newBit(true));
+  }
+  function moveBits(dt, t) {
+    const s = dt / 1000;
+    for (let i = 0; i < bits.length; i++) {
+      const b = bits[i];
+      if (season === "summer") { // fireflies wander and turn now and then
+        if (Math.random() < s * .4) { b.vx = (Math.random() - .5) * 10; b.vy = (Math.random() - .5) * 6; }
+        b.x += b.vx * s; b.y += b.vy * s;
+        if (b.x < -10 || b.x > w + 10 || b.y < h * .25 || b.y > h + 4) bits[i] = newBit(true);
+        continue;
+      }
+      b.y += b.vy * s;
+      b.x += Math.sin(t * b.sw + b.ph) * (season === "winter" ? 8 : 22) * s + 4 * s; // sway, and a faint breeze
+      if (b.rot !== undefined) b.rot += b.spin * s;
+      if (b.y > h + 12 || b.x > w + 14) bits[i] = newBit(false);
+    }
+  }
+  function drawBits(t) {
+    for (const b of bits) {
+      if (season === "winter") {
+        // A snowflake: six arms, each with a pair of little branches, turning slowly as it falls.
+        const L = b.size;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+        ctx.globalAlpha = b.a; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = L > 5 ? 1.2 : 1; ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          ctx.moveTo(0, 0); ctx.lineTo(0, -L);
+          ctx.moveTo(0, -L * .55); ctx.lineTo(L * .3, -L * .8);
+          ctx.moveTo(0, -L * .55); ctx.lineTo(-L * .3, -L * .8);
+          ctx.rotate(Math.PI / 3);
+        }
+        ctx.stroke(); ctx.restore();
+      } else if (season === "summer") {
+        const k = .5 + .5 * Math.sin(t * b.blink * 2.4 + b.ph), r = b.size * 5;
+        const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
+        g.addColorStop(0, `rgba(236,255,140,${.55 * k})`); g.addColorStop(1, "rgba(236,255,140,0)");
+        ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(250,255,200,${.35 + .65 * k})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.size * .7, 0, Math.PI * 2); ctx.fill();
+      } else { // a leaf or a petal, tumbling: squashing it sideways reads as turning over
+        const flip = Math.cos(t * b.sw * 1.7 + b.ph);
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(.25 + .75 * Math.abs(flip), 1);
+        ctx.globalAlpha = .9; ctx.fillStyle = b.color; ctx.beginPath();
+        const L = b.size;
+        if (season === "autumn") { // pointed both ends, with a vein
+          ctx.moveTo(0, -L); ctx.quadraticCurveTo(L * .9, 0, 0, L); ctx.quadraticCurveTo(-L * .9, 0, 0, -L); ctx.fill();
+          ctx.strokeStyle = "rgba(90,40,10,.35)"; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(0, -L * .8); ctx.lineTo(0, L * 1.15); ctx.stroke();
+        } else { // a cherry petal: round, with a notch at the tip
+          ctx.moveTo(0, L); ctx.bezierCurveTo(L * 1.1, L * .4, L * .8, -L, L * .2, -L * .8);
+          ctx.lineTo(0, -L * .5); ctx.lineTo(-L * .2, -L * .8);
+          ctx.bezierCurveTo(-L * .8, -L, -L * 1.1, L * .4, 0, L); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   let running = false, last = 0;
@@ -147,12 +253,14 @@ export function startSky() {
       else drawStar(st, st.a + (1 - st.a) * b.k, 1 + .9 * b.k);
     }
     drawShooting(now);
+    moveBits(dt, t); drawBits(t);
     placeBodies(t);
     requestAnimationFrame(frame);
   }
   function drawStill() {
     ctx.clearRect(0, 0, w, h);
     for (const st of stars) drawStar(st, st.a, 1);
+    drawBits(t0 + performance.now() / 1000); // the season stays, held still
     placeBodies(t0 + performance.now() / 1000); // freeze where they are, so switching motion back on doesn't jump
   }
   function start() { if (running || reduce || !visible) return; running = true; last = 0; nextShoot = performance.now() + 4000 + Math.random() * 6000; requestAnimationFrame(frame); }

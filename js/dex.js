@@ -106,7 +106,8 @@ function toggleHave(name, on) {
   if (gone) undoToast(`${on ? "Unticked" : "Ticked"} ${name}`, () => { setHave(state.user, tab, name, on); saveUser(); render(); });
 }
 
-const nameKids = (name, tag) => [name, tag && el("span", { class: "dex-tag" }, tag)];
+// A plain space (not a margin) sits between name and tag, so a tag that wraps starts flush left.
+const nameKids = (name, tag) => [name, tag && " ", tag && el("span", { class: "dex-tag" }, tag)];
 
 function dexItem(name, have, tag) {
   const on = !!have[name];

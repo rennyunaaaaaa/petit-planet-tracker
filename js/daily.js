@@ -1,7 +1,7 @@
 // The daily list (built-in tasks, neighbours, your own tasks) and today's progress ring.
 import { TASKS, NEIGHBOURS } from "../data/tasks.js";
 import { $, el, checkIcon, moonIcon, colourFor, reduceMotion, later } from "./dom.js";
-import { shootingStars } from "./sky.js";
+import { meteorShower, setFestive } from "./sky.js";
 import { OMNIDEX } from "../data/omnidex.js";
 import { NAMES, switchCategory } from "./dex.js";
 import { state, render, addRenderer } from "./state.js";
@@ -38,13 +38,27 @@ function commit(popId) {
   if (after.total && after.done === after.total && before.done !== after.done) { toast("All done for today"); celebrate(); }
 }
 
-/** The whole day is done: the ring glows and a few shooting stars cross the sky. */
+/** The whole day is done: the ring glows and a meteor shower crosses the sky. The last tasks sit
+    near the bottom, so the page first glides back up to the ring and the sky, then plays. */
 function celebrate() {
   if (reduceMotion()) return;
-  const card = $(".progress-card");
-  card.classList.remove("celebrate"); void card.offsetWidth; card.classList.add("celebrate");
-  later(1700, () => card.classList.remove("celebrate"));
-  shootingStars(5);
+  const play = () => {
+    const card = $(".progress-card");
+    card.classList.remove("celebrate"); void card.offsetWidth; card.classList.add("celebrate");
+    later(1700, () => card.classList.remove("celebrate"));
+    meteorShower();
+  };
+  if (scrollY < 2) return play();
+  let played = false;
+  // Two frames after the scroll ends, so the sky has noticed it is back in view and is running.
+  const go = () => {
+    if (played) return;
+    played = true; removeEventListener("scrollend", go);
+    requestAnimationFrame(() => requestAnimationFrame(play));
+  };
+  addEventListener("scrollend", go);
+  setTimeout(go, 1000); // browsers without scrollend
+  scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /** One row: a checkbox with its label and hint, the moon ("Not today") button, and the edit button. */
@@ -163,6 +177,7 @@ let shownMode = "";
 function drawProgress(u) {
   const day = totals(u);
   shownDone = day.done; // commit() compares against today's list, whichever view is showing
+  setFestive(day.total > 0 && day.done >= day.total); // a finished day keeps a livelier sky until the reset
   const dex = state.view === "dex";
   const t = dex ? drawDexBars(u) : day;
   const left = t.total - t.done, frac = t.total ? t.done / t.total : 0;
