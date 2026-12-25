@@ -9,7 +9,7 @@
 import { OMNIDEX } from "../data/omnidex.js";
 import { CREATURE_INFO, FLOWER_INFO, FLOWER_CROSSES } from "../data/details.js";
 import { NEIGHBOUR_INFO } from "../data/neighbours.js";
-import { $, el } from "./dom.js";
+import { $, el, colourFor } from "./dom.js";
 import { state, render, addRenderer } from "./state.js";
 import { haveOf, setHave, saveUser } from "./user.js";
 import { openDialog } from "./ui.js";
@@ -27,6 +27,10 @@ export function rarityOf(tab, name) {
 const LOADED_LATER = new Set(["furniture", "clothing"]); // every item in these has details
 export const hasInfo = (tab, name) => LOADED_LATER.has(tab) || !!rarityOf(tab, name);
 export const hasNeighbourInfo = (name) => Object.hasOwn(NEIGHBOUR_INFO, name);
+
+/** Each neighbour's in-game head icon (img/icon/<name>-icon.webp), or null for one without. */
+const ICONS = new Set(["Yunguo", "Isaki", "Dorjelang", "Manna", "Heyu", "Harpeno", "Msafiri", "Tika", "Medowlyn", "Rebella"]);
+export const neighbourIcon = (name) => (ICONS.has(name) ? `img/icon/${name.toLowerCase()}-icon.webp` : null);
 /** Radiant variants are ticked separately, in their own list. */
 export const RADIANT = "radiant";
 export const hasRadiant = (name) => !!haveOf(state.user, RADIANT)[name];
@@ -176,9 +180,47 @@ function drawItem(tab, name) {
 }
 
 // ---------- Neighbours ----------
+/** Official splash art for each neighbour (img/neighbours/<name>.webp), used under HoYoverse's fan creation
+    rules (non-commercial, with the copyright notice in the footer). `tint` colours the backdrop behind it.
+    The job and quote come from planet.hoyoverse.com, which has them for the neighbours it features. */
+const NEIGHBOUR_ART = {
+  Medowlyn: { src: "img/neighbours/medowlyn.webp", job: "Plushie Designer", tint: "#f6d9e4",
+    quote: "The softest memories make the gentlest plushies." },
+  Heyu: { src: "img/neighbours/heyu.webp", job: "Hot Spring Innkeeper", tint: "#f3dcd6",
+    quote: "A quick divination told me we'd have a special guest today. Hmm? That must be you." },
+  Rebella: { src: "img/neighbours/rebella.webp", job: "Gemsmith", tint: "#d5eef0",
+    quote: "Where to get lost tomorrow? Wherever I feel like it!" },
+  Yunguo: { src: "img/neighbours/yunguo.webp", tint: "#f8dcc4" },
+  Isaki: { src: "img/neighbours/isaki.webp", tint: "#f5e2b8" },
+  Dorjelang: { src: "img/neighbours/dorjelang.webp", tint: "#f1d9c9" },
+  Harpeno: { src: "img/neighbours/harpeno.webp", tint: "#dfe6f2" },
+  Msafiri: { src: "img/neighbours/msafiri.webp", tint: "#dcecd6" },
+  Tika: { src: "img/neighbours/tika.webp", tint: "#e3efc8" },
+};
+
+/** The banner across the top of a neighbour's dialog: their official art where there is some, otherwise a
+    shorter strip with their icon, tinted in their colour from the daily list. Hidden for everything else. */
+function drawArt(name) {
+  const isNb = current?.tab === "neighbour", art = isNb && NEIGHBOUR_ART[name], icon = isNb && !art && neighbourIcon(name);
+  const fig = $("#info-art"), img = $("#info-art-img"), src = art ? art.src : icon;
+  fig.hidden = !src;
+  $("#info-quote").hidden = !art?.quote;
+  if (!src) return;
+  fig.classList.toggle("is-icon", !art);
+  fig.style.setProperty("--tint", art ? art.tint : colourFor(name));
+  if (art?.quote) $("#info-quote").textContent = "“" + art.quote + "”";
+  if (img.getAttribute("src") === src) return; // a redraw while open: keep the picture as it is
+  // Fade in once loaded, so a slow connection shows the tinted backdrop rather than a half-drawn picture.
+  img.classList.remove("loaded");
+  img.onload = () => img.classList.add("loaded");
+  img.alt = art ? name + ", official art" : name + "'s icon";
+  img.src = src;
+  if (img.complete && img.naturalWidth) img.classList.add("loaded");
+}
+
 function drawNeighbour(name) {
-  const n = NEIGHBOUR_INFO[name];
-  $("#info-kind").textContent = "Neighbour";
+  const n = NEIGHBOUR_INFO[name], art = NEIGHBOUR_ART[name];
+  $("#info-kind").textContent = art?.job ? "Neighbour · " + art.job : "Neighbour";
   $("#info-facts").replaceChildren(...[
     fact("Birthday", n.birthday),
     n.out && fact("Goes out", n.out),
@@ -211,6 +253,7 @@ function drawInfo() {
   const { tab, name } = current, isNeighbour = tab === "neighbour";
   $("#info-title").textContent = name;
   $("#info-sci").hidden = true;
+  drawArt(name);
   const have = $("#info-have");
   have.hidden = isNeighbour;
   if (!isNeighbour) {

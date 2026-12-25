@@ -21,3 +21,5 @@ export const state = {
 const renderers = [];
 export const addRenderer = (draw) => renderers.push(draw);
 export const render = () => keepFocus(() => renderers.forEach((draw) => draw()));
+/** Redraw everything but one part, for a change that part has already drawn by hand. */
+export const renderExcept = (skip) => keepFocus(() => renderers.forEach((draw) => draw !== skip && draw()));

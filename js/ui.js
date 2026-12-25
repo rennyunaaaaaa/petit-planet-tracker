@@ -39,11 +39,26 @@ export function closeDialog(d) {
 }
 /** True while a dialog is open and not on its way out. */
 export const isShowing = (d) => d.open && !d.classList.contains("closing");
-/** Esc and each dialog's Close button fade the dialog out instead of closing it at once. */
+/** Esc and each dialog's Close button fade the dialog out instead of closing it at once.
+    Every dialog also gets an × that stays at the top while a long one scrolls. It comes last in
+    the markup, so keyboard focus still starts on the dialog's own content. Dialogs marked
+    data-light-dismiss also close on a tap outside them; the rest hold typing or a crop in progress. */
 export function wireDialogs() {
+  const outside = (d, e) => {
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
   for (const d of $$("dialog")) {
     d.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(d); });
-    d.querySelector('form[method="dialog"]')?.addEventListener("submit", (e) => { e.preventDefault(); closeDialog(d); });
+    const form = d.querySelector('form[method="dialog"]');
+    form?.addEventListener("submit", (e) => { e.preventDefault(); closeDialog(d); });
+    form?.append(el("button", { class: "dialog-x", type: "submit", value: "close", title: "Close", "aria-label": "Close" }, "×"));
+    if (d.hasAttribute("data-light-dismiss")) {
+      // Both the press and the release must land outside, so a drag that ends off the dialog doesn't close it.
+      let downOutside = false;
+      d.addEventListener("pointerdown", (e) => { downOutside = e.target === d && outside(d, e); });
+      d.addEventListener("click", (e) => { if (downOutside && e.target === d && outside(d, e)) closeDialog(d); downOutside = false; });
+    }
   }
 }
 

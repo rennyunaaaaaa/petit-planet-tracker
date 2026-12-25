@@ -9,7 +9,9 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
   Asia UTC+8, TW/HK/MO UTC+8); it's guessed from your time zone the first time and saved per username.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
 - **Neighbour info**: the **Info** button under a neighbour opens their favourite, liked and disliked gifts, birthday and daily
-  routine, signature recipe, and every Bond level with the quest that reaches it and what it unlocks.
+  routine, signature recipe, and every Bond level with the quest that reaches it and what it unlocks. Each neighbour's
+  info opens with their official splash art (Manna, who has none yet, gets her icon instead); those featured on the
+  official website (Medowlyn, Heyu, Rebella) also show their job and quote.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
   Finish the whole list and the ring lights up, with a few shooting stars across the sky.
 - **Not today**: tap the moon on a task or neighbour you can't get to today (say, no snow for snowmen) and it
@@ -29,7 +31,7 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
   weather, with a second tick for the **Radiant** variant. Flowers show rarity and every crossbreed that makes or
   uses them (Teal Mooncycle Rose + Teal Mooncycle Rose = Cream Mooncycle Rose). Furniture shows where to get it,
   its price, crafting recipe and how to get its Inspo Card. Clothing shows where to buy it (Glenn's Goods, Loomix
-  Mart, the Starsea Call gacha…) and its price. Purple and Gold creatures and flowers are highlighted in the list.
+  Mart, the Starsea Call gacha…) and its price. Purple and Gold creatures and flowers have their names in that colour, after a small dot.
 - **Search** forgives typos ("chiar" finds chairs) and tells you if a name is in another category
   ("Found in Miscellaneous"). In long lists the headings stay at the top, with a back-to-top button.
 - **Scan screenshots**: pick (or, on a computer, drop) screenshots of an Omnidex category and the names that can
@@ -82,6 +84,15 @@ The data lives in [`data/`](data/):
   [`data/furniture.js`](data/furniture.js), [`data/clothing.js`](data/clothing.js) and
   [`data/neighbours.js`](data/neighbours.js): facts for the info dialog, from petitplanetdex.com's item data.
   Furniture and clothing are only downloaded the first time a player opens one.
+- [`img/neighbours/`](img/neighbours/): official neighbour splash art, each trimmed to its artwork and centred
+  on a 560×560 WebP (50–95 KB), loaded only when that neighbour's info opens. It's used under HoYoverse's Petit Planet fan creation
+  rules: non-commercial only, with the copyright notice in the footer, and only for released neighbours. To add
+  one, save the WebP there and add the neighbour to `NEIGHBOUR_ART` in `js/info.js` with a tint (and a job and
+  quote, if the official site has them).
+  Keep the site free of ads and donations while it uses official art.
+  `img/icon/` holds each neighbour's in-game head icon (`<name>-icon.webp`, lowercase). The icons show
+  on the daily list's neighbour tiles, and as the pop-up banner for neighbours without official art. A new
+  neighbour needs its name added to `ICONS` in `js/info.js`; without an icon, its tile shows its initial.
 
 ## Code
 

@@ -351,7 +351,7 @@
   </dialog>
 
   <!-- ===== Display settings ===== -->
-  <dialog id="display-dlg" aria-labelledby="display-title">
+  <dialog id="display-dlg" data-light-dismiss aria-labelledby="display-title">
     <form method="dialog" class="dialog-body">
       <h3 id="display-title">Display</h3>
       <p class="muted small">These settings are saved on this device and apply to every username here.</p>
@@ -397,7 +397,7 @@
     </form>
   </dialog>
 
-  <dialog id="dish-dlg" aria-labelledby="dish-title">
+  <dialog id="dish-dlg" data-light-dismiss aria-labelledby="dish-title">
     <form method="dialog" class="dialog-body">
       <p class="dish-kind" id="dish-kind"></p>
       <h3 id="dish-title"></h3>
@@ -417,10 +417,15 @@
     </form>
   </dialog>
 
-  <dialog id="info-dlg" aria-labelledby="info-title">
+  <dialog id="info-dlg" data-light-dismiss aria-labelledby="info-title">
     <form method="dialog" class="dialog-body">
+      <figure class="info-art" id="info-art" hidden>
+        <img id="info-art-img" alt="" width="560" height="564" decoding="async">
+        <figcaption>© COGNOSPHERE</figcaption>
+      </figure>
       <p class="dish-kind" id="info-kind"></p>
       <h3 id="info-title"></h3>
+      <p class="info-quote" id="info-quote" hidden></p>
       <p class="info-sci" id="info-sci" hidden></p>
       <div class="info-ticks">
         <button class="dish-have" id="info-have" type="button" aria-pressed="false">
@@ -443,6 +448,7 @@
   <footer class="foot">
     <p>Progress is saved on this device only.</p>
     <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists, item details, recipes and neighbour info from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
+    <p class="tiny">Neighbour art and icons are official Petit Planet artwork; job titles and quotes are from the official Petit Planet website. Copyright © COGNOSPHERE. All Rights Reserved. All other property not derived from Petit Planet, and all rights, title, and interest therein (including intellectual property rights), belong to their respective rights holders.</p>
   </footer>
 
   <button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">

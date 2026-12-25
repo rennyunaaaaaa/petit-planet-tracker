@@ -2,7 +2,7 @@
 // categories folded into sections (creature areas get their own colour).
 import { OMNIDEX } from "../data/omnidex.js";
 import { $, $$, el, checkIcon, chevronIcon } from "./dom.js";
-import { state, render, addRenderer } from "./state.js";
+import { state, render, renderExcept, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
 import { haveOf, setHave, saveUser } from "./user.js";
 import { undoToast, countEl, setCount, keepFocus } from "./ui.js";
@@ -75,16 +75,18 @@ function markStuck() {
 const queueStuck = () => { if (!stuckFrame) stuckFrame = requestAnimationFrame(markStuck); };
 
 /** One heading and its contents: a <details> fold in long categories, a plain section otherwise. */
-function dexBlock(cat, { key, main, title, count, body, fold, searching, area, note, openByDefault = false }) {
+function dexBlock(cat, { key, main, title, names, body, fold, searching, area, note, openByDefault = false }) {
+  const count = [countIn(names, haveOf(state.user, cat.id)), names.length];
   const cls = (main ? "dex-section" : "dex-group") + (area ? " area " + area.cls : "");
   const head = el("div", { class: "dex-head" },
     el("div", { class: "dex-title-row" },
       el(main ? "h4" : "h5", { class: "dex-title" }, title),
       area && el("span", { class: "area-badge" }, area.badge)),
     note && el("p", { class: "dex-note" }, note));
-  if (!fold) return el("section", { class: cls }, el("div", { class: "dex-head-row" }, head, countEl(...count)), body);
+  if (!fold) return Object.assign(el("section", { class: cls }, el("div", { class: "dex-head-row" }, head, countEl(...count)), body), { _names: names });
 
   const d = el("details", { class: cls + " fold", open: searching || isOpen(cat.id, key, openByDefault) });
+  d._names = names; // so a tick can update this heading's count without redrawing the list
   const summary = el("summary", { class: "dex-head-row" }, head, countEl(...count), chevronIcon());
   d.append(summary, el("div", { class: "fold-body" }, body));
   if (main) stickyHeads.observe(summary);
@@ -98,14 +100,37 @@ function dexBlock(cat, { key, main, title, count, body, fold, searching, area, n
   return d;
 }
 
-/** Tick or untick an item. With a filter on, the item vanishes straight away, so offer to take it back. */
+/** Tick or untick an item. With a filter on, the item vanishes straight away, so offer to take it back.
+    `on` is whether it was ticked before this tap. */
 function toggleHave(name, on) {
   const tab = state.dexTab;
-  setHave(state.user, tab, name, !on); saveUser(); render();
+  setHave(state.user, tab, name, !on); saveUser();
+  // With every item showing, only this row and the counts change, so patch those: rebuilding
+  // a long list on every tap is slow on phones. A filter that hides the row redraws the list.
+  if (state.dexFilter === "all" && patchTick(tab, name, !on)) renderExcept(drawDex); else render();
   if (!on) popTick(name);
   const gone = (state.dexFilter === "missing" && !on) || (state.dexFilter === "have" && on);
   if (gone) undoToast(`${on ? "Unticked" : "Ticked"} ${name}`, () => { setHave(state.user, tab, name, on); saveUser(); render(); });
 }
+
+/** Show a new tick on the row that is already drawn, and refresh the counts around it. */
+function patchTick(tab, name, now) {
+  const box = $(`#dex-groups [data-fk="dex:${CSS.escape(name)}"]`), item = box?.closest(".dex-item");
+  if (!item) return false;
+  item.classList.toggle("done", now);
+  box.setAttribute("aria-pressed", now);
+  const have = haveOf(state.user, tab);
+  for (let b = item.closest(".dex-group, .dex-section"); b; b = b.parentElement.closest(".dex-group, .dex-section")) {
+    const count = b.querySelector(":scope > .dex-head-row > .count");
+    if (count && b._names) setCount(count, countIn(b._names, have), b._names.length);
+  }
+  setCount($("#dex-count"), countIn(NAMES[tab], have), NAMES[tab].length);
+  const sub = $(`#dex-tab-${tab} .subtab-count`);
+  if (sub) sub.textContent = `${countIn(NAMES[tab], have)}/${NAMES[tab].length}`;
+  return true;
+}
+/** Whether the item is ticked right now: rows outlive a tap, so they can't remember it themselves. */
+const isHad = (name) => !!haveOf(state.user, state.dexTab)[name];
 
 // A plain space (not a margin) sits between name and tag, so a tag that wraps starts flush left.
 const nameKids = (name, tag) => [name, tag && " ", tag && el("span", { class: "dex-tag" }, tag)];
@@ -127,7 +152,7 @@ function dexItem(name, have, tag) {
   }
   return el("button", {
     class: "dex-item" + (on ? " done" : ""), type: "button", "aria-pressed": on, "data-fk": "dex:" + name,
-    onclick: () => toggleHave(name, on),
+    onclick: () => toggleHave(name, isHad(name)),
   }, el("span", { class: "check", "aria-hidden": "true" }, checkIcon()),
      el("span", { class: "dex-name" }, nameKids(name, tag)));
 }
@@ -137,7 +162,7 @@ function openableItem(name, on, tag, { fk, sr, open, cls = "", radiant = false }
   return el("div", { class: "dex-item dish" + cls + (on ? " done" : "") },
     el("button", {
       class: "dish-tick", type: "button", "aria-pressed": on, "aria-label": name, "data-fk": "dex:" + name,
-      onclick: () => toggleHave(name, on),
+      onclick: () => toggleHave(name, isHad(name)),
     }, el("span", { class: "check", "aria-hidden": "true" }, checkIcon())),
     el("button", {
       class: "dish-open", type: "button", "aria-haspopup": "dialog", "data-fk": fk + ":" + name,
@@ -149,7 +174,7 @@ function openableItem(name, on, tag, { fk, sr, open, cls = "", radiant = false }
        el("span", { class: "dish-go", "aria-hidden": "true" }, chevronIcon())));
 }
 
-/** The list is rebuilt on every tap, so bounce the new tick by hand. */
+/** Bounce the new tick by hand: after a redraw, the row is a new element that never saw the tap. */
 export const popTick = (name) => $(`[data-fk="dex:${CSS.escape(name)}"]`)?.classList.add("pop");
 
 // ---------- Drawing ----------
@@ -220,7 +245,7 @@ function drawList(cat, have) {
       const names = g.names.filter(keep);
       return names.length ? [dexBlock(cat, {
         key: groupKey(s, g), main: !s.title, title: g.group, fold, searching: !!q,
-        count: [countIn(g.names, have), g.names.length],
+        names: g.names,
         body: el("div", { class: "dex-grid" }, names.map((name) => dexItem(name, have, tags[name]))),
       })] : [];
     });
@@ -230,7 +255,7 @@ function drawList(cat, have) {
     groups.forEach((g) => g.classList.add("dex-sub"));
     blocks.push(dexBlock(cat, {
       key: "s:" + s.title, main: true, title: s.title, fold, searching: !!q, area: AREAS[s.title], note: s.note,
-      count: [countIn(all, have), all.length], body: groups, openByDefault: true,
+      names: all, body: groups, openByDefault: true,
     }));
   }
   const shownAny = blocks.length > 0;
@@ -242,6 +267,8 @@ function drawList(cat, have) {
 }
 
 function drawDex() {
+  // Hidden behind the daily list, the Omnidex waits: switching views redraws it anyway.
+  if (state.view !== "dex") return;
   const u = state.user, cat = currentCat(), have = haveOf(u, cat.id), all = NAMES[cat.id];
   drawCategoryTabs(u, cat);
   $("#dex-title").textContent = cat.label;

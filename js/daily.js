@@ -1,7 +1,7 @@
 // The daily list (built-in tasks, neighbours, your own tasks) and today's progress ring.
 import { TASKS, NEIGHBOURS } from "../data/tasks.js";
 import { $, el, checkIcon, moonIcon, infoIcon, colourFor, reduceMotion, later } from "./dom.js";
-import { hasNeighbourInfo, openNeighbour } from "./info.js";
+import { hasNeighbourInfo, openNeighbour, neighbourIcon } from "./info.js";
 import { meteorShower, setFestive } from "./sky.js";
 import { OMNIDEX } from "../data/omnidex.js";
 import { NAMES, switchCategory } from "./dex.js";
@@ -17,10 +17,11 @@ export function streakText(u) {
   return days > 0 ? `${days}-day streak` : "Finish today's list to start a streak";
 }
 
-/** Save a change to the daily list and redraw. `popId` makes that task's tick bounce. */
-let shownDone = null; // how many were done when the ring was last drawn (the change is already made by the time commit runs)
+/** Save a change to the daily list and redraw. `popId` makes that task's tick bounce.
+    Returns true when this change finished the day, by a tick or by a "Not today". */
+let shownComplete = false; // whether the day was finished when the ring was last drawn (the change is already made by the time commit runs)
 function commit(popId) {
-  const before = { done: shownDone };
+  const wasComplete = shownComplete;
   saveUser();
   render();
   if (popId) {
@@ -36,7 +37,9 @@ function commit(popId) {
     }
   }
   const after = totals(state.user);
-  if (after.total && after.done === after.total && before.done !== after.done) { toast("All done for today"); celebrate(); }
+  const finished = !state.edit && !wasComplete && after.total > 0 && after.done === after.total;
+  if (finished) { toast("All done for today"); celebrate(); }
+  return finished;
 }
 
 /** The whole day is done: the ring glows and a meteor shower crosses the sky. The last tasks sit
@@ -57,8 +60,8 @@ function celebrate() {
     played = true; removeEventListener("scrollend", go);
     requestAnimationFrame(() => requestAnimationFrame(play));
   };
-  addEventListener("scrollend", go);
-  setTimeout(go, 1000); // browsers without scrollend
+  if ("onscrollend" in window) addEventListener("scrollend", go);
+  else setTimeout(go, 1500); // browsers without scrollend
   scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -108,8 +111,8 @@ function drawGroups(u) {
         onToggle: (on) => {
           if (on) u.done[t.id] = true; else delete u.done[t.id];
           setSkip(u, t.id, false);
-          commit(t.id);
-          if (on && state.hideDone) undoToast(`Ticked ${t.label}`, () => { delete u.done[t.id]; commit(); });
+          const finished = commit(t.id);
+          if (on && state.hideDone) undoToast(finished ? "All done for today" : `Ticked ${t.label}`, () => { delete u.done[t.id]; commit(); });
         },
         editControl: state.edit && el("button", {
           class: "icon-btn", type: "button", title: hidden ? "Show this task" : "Hide this task",
@@ -123,6 +126,17 @@ function drawGroups(u) {
       list));
   }
   $("#groups").replaceChildren(...cards);
+}
+
+/** A neighbour's tile: their icon on a soft wash of their colour, or their initial if there's no icon
+    (or it fails to load). */
+function nbFace(n) {
+  const icon = neighbourIcon(n), face = el("span", { class: "nb-face" + (icon ? " has-icon" : ""), style: `--nb:${colourFor(n)}` }, n.charAt(0));
+  if (icon) face.append(el("img", {
+    src: icon, alt: "", width: 48, height: 48, decoding: "async", draggable: "false",
+    onerror: (e) => { face.classList.remove("has-icon"); e.target.remove(); },
+  }));
+  return face;
 }
 
 /** A neighbour: tap to mark them visited. The moon in the corner skips them for today, like a task. */
@@ -142,7 +156,7 @@ function drawNeighbours(u) {
         commit();
         if (!state.edit && u.nb[n]) $(`[data-fk="nb:${CSS.escape(n)}"]`)?.classList.add("pop");
       },
-    }, el("span", { class: "nb-face", style: `background:${colourFor(n)}` }, n.charAt(0)),
+    }, nbFace(n),
        el("span", { class: "nb-name" }, n));
     const moon = !state.edit && !hidden && !done && el("button", {
       class: "icon-btn skip-btn nb-skip", type: "button", "aria-pressed": skipped, "data-fk": "skip:" + key,
@@ -170,8 +184,8 @@ function drawCustom(u) {
       onToggle: (on) => {
         if (on) u.customDone[c.id] = true; else delete u.customDone[c.id];
         setSkip(u, key, false);
-        commit(c.id);
-        if (on && state.hideDone) undoToast(`Ticked ${c.label}`, () => { delete u.customDone[c.id]; commit(); });
+        const finished = commit(c.id);
+        if (on && state.hideDone) undoToast(finished ? "All done for today" : `Ticked ${c.label}`, () => { delete u.customDone[c.id]; commit(); });
       },
       editControl: el("button", {
         class: "icon-btn", type: "button", title: "Delete", "aria-label": "Delete " + c.label,
@@ -185,7 +199,7 @@ function drawCustom(u) {
 let shownMode = "";
 function drawProgress(u) {
   const day = totals(u);
-  shownDone = day.done; // commit() compares against today's list, whichever view is showing
+  shownComplete = day.total > 0 && day.done === day.total; // commit() compares against today's list, whichever view is showing
   setFestive(day.total > 0 && day.done >= day.total); // a finished day keeps a livelier sky until the reset
   const dex = state.view === "dex";
   const t = dex ? drawDexBars(u) : day;
