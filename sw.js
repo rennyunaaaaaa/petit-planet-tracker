@@ -6,9 +6,9 @@ const CACHE = "pptracker-v1";
 
 const SHELL = [
   "./", "index.html", "style.css", "manifest.webmanifest", "img/app/icon-192.png",
-  ...["avatar", "clock", "columns", "daily", "dex", "dish", "dom", "info", "install", "layout", "main", "nav", "prefs", "profile",
+  ...["avatar", "clock", "code", "columns", "daily", "dex", "dish", "dom", "info", "install", "layout", "main", "nav", "prefs", "profile",
     "scan", "scanner", "sky", "state", "store", "switches", "time", "transfer", "ui", "user"].map((m) => `js/${m}.js`),
-  ...["clothing", "details", "furniture", "neighbours", "omnidex", "recipes", "tasks"].map((m) => `data/${m}.js`),
+  ...["clothing", "codebook", "details", "furniture", "neighbours", "omnidex", "recipes", "tasks"].map((m) => `data/${m}.js`),
 ];
 
 self.addEventListener("install", (e) => {

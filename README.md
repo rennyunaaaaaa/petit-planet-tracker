@@ -53,7 +53,7 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 - **Profile picture**: upload any PNG, JPG, WebP or GIF, then drag and zoom to crop it to a square (saved at
   256 × 256). There's a step-by-step guide for dressing up your resident in
   [Outfit Studio](https://petitplanetdex.com/tools/outfit-studio) and downloading the picture. The picture is saved
-  in this browser and travels with the transfer code.
+  in this browser; it isn't part of the transfer code (that keeps the code short), so set it again on a new device.
 - **Display settings**: the floating gear at the top left. Choose a light or dark theme and reduced or full motion;
   Auto follows your device's own settings.
 - **Fits any screen**: on computers the progress ring and tabs sit in a sidebar and the daily cards use columns
@@ -85,6 +85,10 @@ Undiscovered `???` entries can't be identified and stay unticked. Scanning never
 
 The data lives in [`data/`](data/):
 
+- [`data/codebook.js`](data/codebook.js): the fixed order transfer codes use, one bit per task, neighbour and
+  Omnidex entry. **Append only**: when you add a task, neighbour or item, add it to the end of its list here
+  too (never reorder or delete), so codes made before the change still line up. Anything missing still works,
+  sorted after the listed ones, but listing it keeps older codes valid as more items arrive.
 - [`data/tasks.js`](data/tasks.js): the daily tasks and neighbours. Add, reword or remove items there. Keep each
   `id` unique and don't reuse old ones. Seasonal tasks can take `until: "YYYY-MM-DD"` to disappear after the event.
   If you rename a neighbour, add `"Old": "New"` to `RENAMED_NEIGHBOURS` so players keep their ticks.
@@ -124,7 +128,7 @@ Plain HTML, CSS and JavaScript with no build step and no dependencies. [`index.h
 | `js/dex.js`, `js/dish.js`, `js/info.js` | The Omnidex lists and search; the dish recipe dialog; the info dialog for creatures, flowers, furniture, clothing and neighbours |
 | `js/scan.js`, `js/scanner.js` | The scan tip and dialog; text recognition and name matching |
 | `js/nav.js`, `js/layout.js` | Welcome screen, Daily / Omnidex switch, page sizing and scroll effects |
-| `js/profile.js`, `js/avatar.js`, `js/transfer.js` | Profile menu, profile picture and crop, transfer codes and the backup reminder |
+| `js/profile.js`, `js/avatar.js`, `js/transfer.js`, `js/code.js` | Profile menu, profile picture and crop, the transfer dialog and backup reminder; making and reading short transfer codes |
 | `js/install.js`, `sw.js` | Add to Home Screen (install prompt or Safari steps); the offline copy |
 | `js/prefs.js`, `js/switches.js`, `js/sky.js` | Display settings, sliding switch highlights, the animated sky |
 | `js/ui.js`, `js/dom.js` | Toasts, dialogs, menus, focus keeping; small DOM helpers |

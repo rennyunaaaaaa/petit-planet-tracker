@@ -1,13 +1,15 @@
-// Moving to another device: a code holding this user's progress (and picture) to copy, and a box
-// to paste one into. Pasting a code checks it first and asks before replacing anything.
+// Moving to another device: a short code holding this user's progress to copy (js/code.js), and a box
+// to paste one into. Pasting a code checks it first and asks before replacing anything. Older, long codes
+// (the whole save as base64 JSON, with the picture) still paste in.
 import { $, el } from "./dom.js";
 import { state, render } from "./state.js";
 import { normalise } from "./store.js";
 import { blankUser, ensureServer, migrateNames, rollDay, saveUser } from "./user.js";
 import { toast, openDialog, closeDialog } from "./ui.js";
-import { getAvatar, saveAvatar, isAvatarData } from "./avatar.js";
+import { saveAvatar, isAvatarData } from "./avatar.js";
 import { tick } from "./clock.js";
 import { dayKey } from "./time.js";
+import { makeCode, readCode } from "./code.js";
 
 // A nudge to copy a backup code now and then: browsers can clear a site's storage (Safari does
 // after about a week without a visit), and the code is the only copy kept anywhere else.
@@ -28,13 +30,14 @@ export function remindBackup() {
 }
 
 const BAD_CODE = "That code doesn't look right — copy the whole thing and try again.";
-// The code is base64 JSON: { app: "pptracker", user, avatar? }.
-const encode = (data) => btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-const decode = (code) => JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+// Codes from before short codes: base64 JSON, { app: "pptracker", user, avatar? }. They start "eyJ".
+const isOldCode = (code) => code.trim().startsWith("eyJ");
+const decodeOld = (code) => JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
 
 export function openBackup() {
-  const avatar = getAvatar(state.user.name);
-  $("#backup-code").value = encode({ app: "pptracker", user: state.user, ...(avatar ? { avatar } : {}) });
+  const box = $("#backup-code");
+  box.value = "";
+  makeCode(state.user).then((code) => { box.value = code; }, () => { box.value = "This browser can't make a code. Try updating it."; });
   $("#import-code").value = "";
   showError("");
   cancelImport();
@@ -55,13 +58,19 @@ function cancelImport() {
   $("#do-import").hidden = false;
 }
 
-function checkCode() {
+async function checkCode() {
   showError("");
   let data;
+  const code = $("#import-code").value;
   try {
-    data = decode($("#import-code").value);
-    if (data.app !== "pptracker" || !data.user || typeof data.user !== "object") throw new Error();
-    if (data.avatar != null && !isAvatarData(data.avatar)) throw new Error();
+    if (!code.trim()) throw new Error();
+    if (isOldCode(code)) {
+      data = decodeOld(code);
+      if (data.app !== "pptracker" || !data.user || typeof data.user !== "object") throw new Error();
+      if (data.avatar != null && !isAvatarData(data.avatar)) throw new Error();
+    } else {
+      data = await readCode(code);
+    }
   } catch {
     return showError(BAD_CODE);
   }
