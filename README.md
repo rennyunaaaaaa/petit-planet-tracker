@@ -10,7 +10,7 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
 - **Neighbour info**: the **Info** button under a neighbour opens their favourite, liked and disliked gifts, birthday and daily
   routine, signature recipe, and every Bond level with the quest that reaches it and what it unlocks. Each neighbour's
-  info opens with their official splash art (Manna, who has none yet, gets her icon instead); those featured on the
+  info opens with their official splash art (a neighbour without art gets their icon instead); those featured on the
   official website (Medowlyn, Heyu, Rebella) also show their job and quote.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
   Finish the whole list and the ring lights up, with a few shooting stars across the sky.

@@ -196,6 +196,7 @@ const NEIGHBOUR_ART = {
   Harpeno: { src: "img/neighbours/harpeno.webp", tint: "#dfe6f2" },
   Msafiri: { src: "img/neighbours/msafiri.webp", tint: "#dcecd6" },
   Tika: { src: "img/neighbours/tika.webp", tint: "#e3efc8" },
+  Manna: { src: "img/neighbours/manna.webp", tint: "#f6dcc0" },
 };
 
 /** The banner across the top of a neighbour's dialog: their official art where there is some, otherwise a

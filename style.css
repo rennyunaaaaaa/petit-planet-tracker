@@ -880,7 +880,7 @@ dialog.closing::backdrop { animation: fade-out .18s ease-in forwards; }
 @keyframes dialog-out { to { opacity: 0; transform: translateY(10px) scale(.97); } }
 .dialog-body { padding: 24px; display: grid; gap: 8px; }
 .dialog-body h3 { font-size: 21px; }
-.dialog-body > p { margin-bottom: 8px; }
+.dialog-body > p, .info-main > p { margin-bottom: 8px; }
 /* The × floats over the top-right corner and stays there while a long dialog scrolls. */
 .dialog-x {
   order: -1; position: sticky; top: 10px; z-index: 2; justify-self: end;
@@ -893,14 +893,14 @@ dialog.closing::backdrop { animation: fade-out .18s ease-in forwards; }
 .dialog-x:hover { background: var(--sunk); color: var(--ink); }
 .dialog-x:active { transform: scale(.94); }
 .dialog-x:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.dialog-body > h3:first-of-type, .dialog-body > .dish-kind { padding-right: 36px; }
+.dialog-body > h3:first-of-type, .dialog-body > .dish-kind, .info-main > h3:first-of-type, .info-main > .dish-kind { padding-right: 36px; }
 .field-label { margin-top: 8px; font-size: 13px; font-weight: 700; }
 .row { display: flex; gap: 8px; }
 .row.wrap { flex-wrap: wrap; }
 .row.end { justify-content: flex-end; margin-top: 8px; }
 
 /* Dish recipe */
-.dialog-body > .dish-kind {
+.dialog-body > .dish-kind, .info-main > .dish-kind {
   margin: 0 0 -6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2);
 }
 .dish-have {
@@ -978,10 +978,32 @@ html[data-theme="dark"] .dialog-body > .info-art {
   font-size: 10px; color: var(--ink-2); letter-spacing: .02em;
   background: color-mix(in srgb, var(--surface) 80%, transparent);
 }
-.dialog-body > .info-quote { margin: -4px 0 4px; font-style: italic; font-size: 14px; color: var(--ink-2); }
+/* Everything but the art: one column under the banner on phones, the right-hand pane on wide screens */
+.info-main { display: grid; gap: 8px; min-width: 0; }
+
+/* Wide screens: a neighbour's pop-up opens out into two panes. The art stays pinned on the left
+   while the gifts and Bond levels scroll on the right. */
+@media (min-width: 760px) {
+  #info-dlg.is-neighbour { width: min(92vw, 880px); }
+  #info-dlg.is-neighbour .dialog-body { grid-template-columns: minmax(280px, 40%) 1fr; column-gap: 28px; align-items: start; }
+  #info-dlg.is-neighbour .info-art {
+    grid-area: 1 / 1; position: sticky; top: 0; align-self: start;
+    height: calc(100dvh - 34px); margin: -24px 0 -24px -24px; /* the dialog's full height (its max-height, less the border) */
+    background: radial-gradient(130% 80% at 50% 60%, color-mix(in srgb, var(--tint) 75%, var(--surface)), var(--surface) 92%);
+  }
+  html[data-theme="dark"] #info-dlg.is-neighbour .info-art {
+    background: radial-gradient(130% 80% at 50% 60%, color-mix(in srgb, var(--tint) 24%, var(--surface)), var(--surface) 92%);
+  }
+  #info-dlg.is-neighbour .info-art img { inset: 24px; width: calc(100% - 48px); height: calc(100% - 48px); }
+  #info-dlg.is-neighbour .info-art.is-icon img { inset: 0; width: 128px; height: 128px; }
+  #info-dlg.is-neighbour .info-main { grid-area: 1 / 2; padding-top: 6px; }
+  #info-dlg.is-neighbour .dialog-x { grid-area: 1 / 2; margin: -14px -14px 0 0; }
+}
+
+.info-main > .info-quote { margin: -4px 0 4px; font-style: italic; font-size: 14px; color: var(--ink-2); }
 
 /* Creature and flower info */
-.dialog-body > .info-sci { margin: -6px 0 0; font-style: italic; font-size: 14px; color: var(--ink-2); }
+.info-main > .info-sci { margin: -6px 0 0; font-style: italic; font-size: 14px; color: var(--ink-2); }
 .info-ticks { display: grid; gap: 8px; }
 .info-ticks .dish-have { margin-top: 0; }
 .info-ticks .dish-have:first-child { margin-top: 6px; }
