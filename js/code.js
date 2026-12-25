@@ -3,7 +3,7 @@
 // data/codebook.js, plus the name, server, streak and your own tasks. The bytes are compressed and written in
 // URL-safe base64, so a typical code is well under 300 characters. The picture isn't included.
 //
-// Layout (version 2): version, game day, server, Catch now conditions, dismissed tips, name, streak days,
+// Layout (version 2): version, game day, server, Out now conditions, dismissed tips, name, streak days,
 // then bit lists (each led by its length, so a longer list in a later version still reads): today's ticks,
 // neighbours visited, hidden and "Not today" flags, your own tasks and their ticks, then each Omnidex
 // category and the Radiant ticks.

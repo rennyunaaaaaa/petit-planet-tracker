@@ -32,7 +32,7 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
   uses them (Teal Mooncycle Rose + Teal Mooncycle Rose = Cream Mooncycle Rose). Furniture shows where to get it,
   its price, crafting recipe and how to get its Inspo Card. Clothing shows where to buy it (Glenn's Goods, Loomix
   Mart, the Starsea Call gacha…) and its price. Purple and Gold creatures and flowers have their names in that colour, after a small dot.
-- **Catch now** (Creatures): set your planet's season, time of day and weather, and see the creatures you still need
+- **Out now** (Creatures): set your planet's season, time of day and weather, and see the creatures you still need
   that are out in those conditions. The game gives each planet its own conditions, so you set them rather than the
   page guessing from the clock; they're saved with your progress. Islet-only creatures are left out.
 - **Search** forgives typos ("chiar" finds chairs) and tells you if a name is in another category
@@ -49,7 +49,8 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
   keeping, a toast suggests copying a fresh backup code.
 - **Add to Home Screen**: the tracker installs like an app (its own icon, full screen, works offline). Chrome and
   Edge get their own install prompt from the menu item; Safari has none a page can open, so it shows the steps
-  (Share → Add to Home Screen).
+  (Share → Add to Home Screen). On iPhone and iPad the Home Screen app has its own storage, apart from Safari, so
+  the steps start with copying your code and end with importing it in the new app.
 - **Profile picture**: upload any PNG, JPG, WebP or GIF, then drag and zoom to crop it to a square (saved at
   256 × 256). There's a step-by-step guide for dressing up your resident in
   [Outfit Studio](https://petitplanetdex.com/tools/outfit-studio) and downloading the picture. The picture is saved

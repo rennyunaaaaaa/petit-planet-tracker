@@ -1,4 +1,4 @@
-// The Omnidex checklist: a tab per category, search, the All / Missing / Have / Catch now filter, and long
+// The Omnidex checklist: a tab per category, search, the All / Missing / Have / Out now filter, and long
 // categories folded into sections (creature areas get their own colour).
 import { OMNIDEX } from "../data/omnidex.js";
 import { $, $$, el, checkIcon, chevronIcon } from "./dom.js";
@@ -18,7 +18,7 @@ export const currentCat = () => OMNIDEX.find((c) => c.id === state.dexTab);
 
 const countIn = (names, have) => names.reduce((n, name) => n + (have[name] ? 1 : 0), 0);
 
-// ---------- Catch now ----------
+// ---------- Out now ----------
 // The game's season, time of day and weather belong to each planet, so the page can't tell them from the
 // clock: the player sets them, and they're kept with their progress (u.now).
 const NOW_DEFAULT = { season: "Spring", time: "Daytime", weather: "Clear" };
@@ -91,19 +91,21 @@ function markStuck() {
 const queueStuck = () => { if (!stuckFrame) stuckFrame = requestAnimationFrame(markStuck); };
 
 /** One heading and its contents: a <details> fold in long categories, a plain section otherwise. */
-function dexBlock(cat, { key, main, title, names, body, fold, searching, area, note, openByDefault = false }) {
+function dexBlock(cat, { key, main, title, names, body, fold, searching, area, note, openByDefault = false, toCatch = null }) {
   const count = [countIn(names, haveOf(state.user, cat.id)), names.length];
+  // Out now shows what's left to catch in each group, not how many of the group you have.
+  const countNode = () => (toCatch == null ? countEl(...count) : el("span", { class: "count to-catch" }, `${toCatch} to catch`));
   const cls = (main ? "dex-section" : "dex-group") + (area ? " area " + area.cls : "");
   const head = el("div", { class: "dex-head" },
     el("div", { class: "dex-title-row" },
       el(main ? "h4" : "h5", { class: "dex-title" }, title),
       area && el("span", { class: "area-badge" }, area.badge)),
     note && el("p", { class: "dex-note" }, note));
-  if (!fold) return Object.assign(el("section", { class: cls }, el("div", { class: "dex-head-row" }, head, countEl(...count)), body), { _names: names });
+  if (!fold) return Object.assign(el("section", { class: cls }, el("div", { class: "dex-head-row" }, head, countNode()), body), { _names: names });
 
   const d = el("details", { class: cls + " fold", open: searching || isOpen(cat.id, key, openByDefault) });
   d._names = names; // so a tick can update this heading's count without redrawing the list
-  const summary = el("summary", { class: "dex-head-row" }, head, countEl(...count), chevronIcon());
+  const summary = el("summary", { class: "dex-head-row" }, head, countNode(), chevronIcon());
   d.append(summary, el("div", { class: "fold-body" }, body));
   if (main) stickyHeads.observe(summary);
   // Opening by hand fades the contents in (not when the list is redrawn with it already open).
@@ -111,7 +113,7 @@ function dexBlock(cat, { key, main, title, names, body, fold, searching, area, n
   d.addEventListener("toggle", () => {
     if (d.open && d._byHand) fadeIn(d.querySelector(":scope > .fold-body"));
     d._byHand = false;
-    if (!state.dexQuery.trim()) setOpen(cat.id, key, d.open);
+    if (!state.dexQuery.trim() && state.dexFilter !== "now") setOpen(cat.id, key, d.open); // opened for a search or Out now: not remembered
   });
   return d;
 }
@@ -265,6 +267,7 @@ function drawList(cat, have) {
   const search = typed && !q ? { has: () => false, close: false } : searchFor(q);
   const fold = FOLDING.has(cat.id), tags = cat.tags || {}, blocks = [];
   const catchNow = state.dexFilter === "now", now = nowOf(state.user);
+  let toCatch = 0;
   const keep = (name) => (catchNow ? !have[name] && outNow(name, tags[name], now)
     : state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name]) && search.has(name);
   stickyHeads.disconnect();
@@ -272,9 +275,10 @@ function drawList(cat, have) {
     if (catchNow && s.title === ISLET_SECTION) continue;
     const groups = s.groups.flatMap((g) => {
       const names = g.names.filter(keep);
+      toCatch += catchNow ? names.length : 0;
       return names.length ? [dexBlock(cat, {
-        key: groupKey(s, g), main: !s.title, title: g.group, fold, searching: !!q,
-        names: g.names,
+        key: groupKey(s, g), main: !s.title, title: g.group, fold, searching: !!q || catchNow,
+        names: g.names, toCatch: catchNow ? names.length : null,
         body: el("div", { class: "dex-grid" }, names.map((name) => dexItem(name, have, tags[name]))),
       })] : [];
     });
@@ -283,8 +287,9 @@ function drawList(cat, have) {
     const all = s.groups.flatMap((g) => g.names);
     groups.forEach((g) => g.classList.add("dex-sub"));
     blocks.push(dexBlock(cat, {
-      key: "s:" + s.title, main: true, title: s.title, fold, searching: !!q, area: AREAS[s.title], note: s.note,
+      key: "s:" + s.title, main: true, title: s.title, fold, searching: !!q || catchNow, area: AREAS[s.title], note: s.note,
       names: all, body: groups, openByDefault: true,
+      toCatch: catchNow ? groups.reduce((n, g) => n + g.querySelectorAll(".dex-item").length, 0) : null,
     }));
   }
   const shownAny = blocks.length > 0;
@@ -292,7 +297,9 @@ function drawList(cat, have) {
   const closeNote = search.close && shownAny
     && el("p", { class: "dex-elsewhere small" }, `Nothing is spelled “${state.dexQuery.trim()}”, so here are close matches.`);
   $("#dex-bulk").hidden = !fold;
-  $("#dex-groups").replaceChildren(...(shownAny ? [closeNote, elsewhere, ...blocks] : [emptyNote(cat, typed), elsewhere]).filter(Boolean));
+  const outLine = catchNow && shownAny && el("p", { class: "dex-out-total" },
+    el("strong", {}, String(toCatch)), ` creature${toCatch === 1 ? "" : "s"} to catch`);
+  $("#dex-groups").replaceChildren(...(shownAny ? [outLine, closeNote, elsewhere, ...blocks] : [emptyNote(cat, typed), elsewhere]).filter(Boolean));
 }
 
 function drawDex() {
@@ -302,17 +309,19 @@ function drawDex() {
   drawCategoryTabs(u, cat);
   $("#dex-title").textContent = cat.label;
   setCount($("#dex-count"), countIn(all, have), all.length);
-  $("#dex-hint").textContent = (cat.id === "creatures" ? "Sorted by where they live; an Islet tag means islets you reach on a Starsea Voyage (H83 and T31 are zones). " : "")
-    + (cat.id === "dishes" ? "Tap a box to tick a dish, or its name for the recipe."
-      : cat.id === "creatures" ? "Tap a box to tick a creature, or its name for when and where it spawns. Purple and Gold names are the rarer ones."
-      : cat.id === "plants" ? "Tap a box to tick a plant, or a flower's name for its rarity and how to breed it."
-      : cat.id === "furniture" ? "Tap a box to tick a piece, or its name for where to get it, its crafting recipe and Inspo Card."
-      : cat.id === "clothing" ? "Tap a box to tick an item, or its name for where to buy it."
-      : `Tap ${cat.noun[0] === "item" ? "an item" : "a " + cat.noun[0]} to tick it.`)
-    + " Saved under your username and never reset.";
+  // One line on how to use the list; the rest waits behind the "?" so the list starts higher on phones.
+  $("#dex-hint-text").textContent = cat.id === "dishes" ? "Tap a box to tick a dish, or its name for the recipe."
+    : cat.id === "creatures" ? "Tap a box to tick a creature, or its name for when and where it spawns."
+    : cat.id === "plants" ? "Tap a box to tick a plant, or a flower's name for its rarity and how to breed it."
+    : cat.id === "furniture" ? "Tap a box to tick a piece, or its name for where to get it, its crafting recipe and Inspo Card."
+    : cat.id === "clothing" ? "Tap a box to tick an item, or its name for where to buy it."
+    : `Tap ${cat.noun[0] === "item" ? "an item" : "a " + cat.noun[0]} to tick it.`;
+  $("#dex-hint-more").textContent = (cat.id === "creatures"
+    ? "Sorted by where they live. An Islet tag means islets you reach on a Starsea Voyage (H83 and T31 are zones). Purple and Gold names are the rarer ones. "
+    : "") + "Ticks are saved under your username and never reset.";
   $("#dex-search").placeholder = `Search ${cat.noun[1]}`;
   $("#dex-search-label").textContent = `Search ${cat.noun[1]}`;
-  // Catch now is for creatures only; elsewhere it falls back to Missing, its nearest cousin.
+  // Out now is for creatures only; elsewhere it falls back to Missing, its nearest cousin.
   if (state.dexFilter === "now" && cat.id !== "creatures") state.dexFilter = "missing";
   $("#filter-now").hidden = cat.id !== "creatures";
   for (const b of $$(".dex-filter .chip")) b.setAttribute("aria-pressed", b.dataset.filter === state.dexFilter);
@@ -343,6 +352,11 @@ export function initDex() {
     u.now = { ...nowOf(u), [g.dataset.now]: b.dataset.val };
     saveUser();
     renderDex();
+  });
+  $("#dex-hint-btn").addEventListener("click", (e) => {
+    const more = $("#dex-hint-more"), open = more.hidden;
+    more.hidden = !open;
+    e.currentTarget.setAttribute("aria-expanded", open);
   });
   $("#dex-expand").addEventListener("click", () => setAllOpen(true));
   $("#dex-collapse").addEventListener("click", () => setAllOpen(false));

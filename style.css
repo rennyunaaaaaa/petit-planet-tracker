@@ -546,7 +546,7 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 .dex-bar:hover { background: var(--hover); }
 .dex-bar.current { background: var(--navy-soft); }
 .dex-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dex-bar-count { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dex-bar-count { color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
 .dex-bar-track { grid-column: 1 / -1; height: 8px; border-radius: var(--r-lg); background: var(--sunk); overflow: hidden; }
 .dex-bar-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--navy-ink); transition: width .5s var(--glide), background-color .3s; }
 .dex-bar.current .dex-bar-label { color: var(--navy-ink); }
@@ -772,6 +772,17 @@ html[data-theme="dark"] .all-done strong { color: #9fd897; }
 @keyframes pop-in { from { opacity: 0; transform: scale(.6); } }
 .dex-bulk { display: flex; gap: 16px; justify-content: flex-end; margin: 12px 0 -4px; }
 .dex-filter .chip[hidden] { display: none; }
+.dex-filter .chip { white-space: nowrap; }
+.dex-out-total { margin: 14px 2px -2px; font-size: 14px; color: var(--ink-2); }
+.dex-out-total strong { color: var(--ink); font-size: 16px; }
+.count.to-catch { color: var(--navy-ink); }
+/* The "?" after the list's one-line intro */
+.hint-btn {
+  width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--ink-2); font: 700 12px/1 var(--font); cursor: pointer; vertical-align: 1px; padding: 0;
+}
+.hint-btn:hover, .hint-btn[aria-expanded="true"] { color: var(--navy-ink); border-color: var(--navy-ink); }
+.dex-hint-more[hidden] { display: none; }
 /* Catch now: the planet's conditions, set by the player */
 .dex-now { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--sunk); display: grid; gap: 8px; }
 .dex-now[hidden] { display: none; }
@@ -1133,6 +1144,9 @@ html[data-theme="dark"] .dialog-body > .info-art {
 
 /* ===== 13. Footer and toast ===== */
 .steps { margin: 12px 0 4px; padding-left: 22px; font-size: 14px; line-height: 1.5; }
+.install-warn { margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--sunk); }
+#install-ios[hidden], #install-other-note[hidden] { display: none; }
+.small-btn { min-height: 32px; padding: 0 12px; font-size: 13px; margin-left: 4px; vertical-align: middle; }
 .steps li + li { margin-top: 6px; }
 .steps[hidden] { display: none; }
 .gate > .gate-lead { font-size: 17px; font-weight: 500; color: var(--ink); margin-bottom: 10px; }
@@ -1252,6 +1266,8 @@ html[data-theme="dark"] .dialog-body > .info-art {
   }
   .subtabs::-webkit-scrollbar { display: none; }
   .subtab { flex: none; min-width: 104px; scroll-snap-align: start; }
+  /* The buttons carry each category's count, so the progress card keeps just its "0 of 2,404 found" line. */
+  .on-dex .dex-bars { display: none; }
   .scan-tip-go { display: none; }
   .dex-tools { grid-template-columns: minmax(0, 1fr); }
   .dex-grid { grid-template-columns: 1fr; gap: 0; }

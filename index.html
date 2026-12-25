@@ -237,7 +237,8 @@
               <h3 id="dex-title">Checklist</h3>
               <span class="count" id="dex-count">0/0</span>
             </div>
-            <p class="card-sub" id="dex-hint"></p>
+            <p class="card-sub" id="dex-hint"><span id="dex-hint-text"></span> <button class="hint-btn" id="dex-hint-btn" type="button" aria-expanded="false" aria-controls="dex-hint-more" aria-label="More about this list" title="More about this list">?</button></p>
+            <p class="card-sub dex-hint-more" id="dex-hint-more" hidden></p>
             <div class="dex-tools">
               <div class="dex-search-row">
                 <label for="dex-search" class="sr-only" id="dex-search-label">Search</label>
@@ -251,7 +252,7 @@
                 <button class="chip" type="button" data-filter="all">All</button>
                 <button class="chip" type="button" data-filter="missing">Missing</button>
                 <button class="chip" type="button" data-filter="have">Have</button>
-                <button class="chip" type="button" data-filter="now" id="filter-now" title="Creatures you still need that spawn in your planet's season, time and weather">Catch now</button>
+                <button class="chip" type="button" data-filter="now" id="filter-now" title="Creatures you still need that spawn in your planet's season, time and weather">Out now</button>
               </div>
             </div>
             <div class="dex-now" id="dex-now" hidden>
@@ -365,16 +366,20 @@
   <dialog id="install-dlg" data-light-dismiss aria-labelledby="install-title">
     <form method="dialog" class="dialog-body">
       <h3 id="install-title">Add to Home Screen</h3>
-      <p class="muted small">The tracker then opens from its own icon like an app, full screen, and works without a connection. Your progress stays the same: it's kept on this device either way.</p>
-      <ol class="steps" id="install-ios">
-        <li>Open this page in <strong>Safari</strong>.</li>
-        <li>Tap the <strong>Share</strong> button (the square with an arrow pointing up).</li>
-        <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
-      </ol>
+      <p class="muted small">The tracker then opens from its own icon like an app, full screen, and works without a connection.</p>
+      <div id="install-ios">
+        <p class="small install-warn">On iPhone and iPad the Home Screen app keeps its own storage, apart from Safari, so it starts empty. Bring your progress across with your code:</p>
+        <ol class="steps">
+          <li><strong>Copy your code</strong> first: <button class="btn small-btn" type="button" id="install-copy">Copy my code</button></li>
+          <li>In <strong>Safari</strong>, tap <strong>Share</strong> (the square with an arrow pointing up), then <strong>Add to Home Screen</strong> and <strong>Add</strong>.</li>
+          <li>Open the tracker from its new icon, enter the same username, then open your profile menu, choose <strong>Back up or move to another device</strong>, paste the code and tap <strong>Import</strong>.</li>
+        </ol>
+      </div>
       <ol class="steps" id="install-other">
         <li>In <strong>Chrome</strong> on Android, tap the <strong>&#8942;</strong> menu, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
         <li>On a computer, Chrome and Edge show an <strong>install</strong> icon at the right of the address bar.</li>
       </ol>
+      <p class="tiny muted" id="install-other-note">Your progress comes with it: the installed app shares this browser's storage.</p>
       <div class="row end">
         <button class="btn primary" value="close">Done</button>
       </div>
