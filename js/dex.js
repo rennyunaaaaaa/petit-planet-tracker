@@ -1,4 +1,4 @@
-// The Omnidex checklist: a tab per category, search, the All / Missing / Have filter, and long
+// The Omnidex checklist: a tab per category, search, the All / Missing / Have / Catch now filter, and long
 // categories folded into sections (creature areas get their own colour).
 import { OMNIDEX } from "../data/omnidex.js";
 import { $, $$, el, checkIcon, chevronIcon } from "./dom.js";
@@ -8,7 +8,8 @@ import { haveOf, setHave, saveUser } from "./user.js";
 import { undoToast, countEl, setCount, keepFocus } from "./ui.js";
 import { norm } from "./scanner.js";
 import { hasRecipe, openDish } from "./dish.js";
-import { hasInfo, openInfo, rarityOf, hasRadiant } from "./info.js";
+import { hasInfo, openInfo, rarityOf, hasRadiant, ISLET_TAGS } from "./info.js";
+import { CREATURE_INFO } from "../data/details.js";
 
 /** Every name in each category, by category id. */
 export const NAMES = Object.fromEntries(OMNIDEX.map((c) => [c.id, c.sections.flatMap((s) => s.groups.flatMap((g) => g.names))]));
@@ -16,6 +17,21 @@ export const NAMES = Object.fromEntries(OMNIDEX.map((c) => [c.id, c.sections.fla
 export const currentCat = () => OMNIDEX.find((c) => c.id === state.dexTab);
 
 const countIn = (names, have) => names.reduce((n, name) => n + (have[name] ? 1 : 0), 0);
+
+// ---------- Catch now ----------
+// The game's season, time of day and weather belong to each planet, so the page can't tell them from the
+// clock: the player sets them, and they're kept with their progress (u.now).
+const NOW_DEFAULT = { season: "Spring", time: "Daytime", weather: "Clear" };
+const nowOf = (u) => ({ ...NOW_DEFAULT, ...u.now });
+const ISLET_SECTION = "Season of Snowfall islet";
+/** Whether a creature spawns on the planet itself in these conditions (islet ones never do). */
+function outNow(name, tag, now) {
+  const c = CREATURE_INFO[name];
+  if (!c || (tag && tag.startsWith("Islet"))) return false;
+  const any = (list, val, all) => !list || list.includes(all) || list.includes(val);
+  return any(c.seasons, now.season, "All Seasons") && any(c.times, now.time, "All Day")
+    && (!c.weather || c.weather.includes(now.weather));
+}
 
 export function switchCategory(id, keepQuery = false) {
   if (id === state.dexTab) return;
@@ -109,7 +125,7 @@ function toggleHave(name, on) {
   // a long list on every tap is slow on phones. A filter that hides the row redraws the list.
   if (state.dexFilter === "all" && patchTick(tab, name, !on)) renderExcept(drawDex); else render();
   if (!on) popTick(name);
-  const gone = (state.dexFilter === "missing" && !on) || (state.dexFilter === "have" && on);
+  const gone = ((state.dexFilter === "missing" || state.dexFilter === "now") && !on) || (state.dexFilter === "have" && on);
   if (gone) undoToast(`${on ? "Unticked" : "Ticked"} ${name}`, () => { setHave(state.user, tab, name, on); saveUser(); render(); });
 }
 
@@ -133,7 +149,8 @@ function patchTick(tab, name, now) {
 const isHad = (name) => !!haveOf(state.user, state.dexTab)[name];
 
 // A plain space (not a margin) sits between name and tag, so a tag that wraps starts flush left.
-const nameKids = (name, tag) => [name, tag && " ", tag && el("span", { class: "dex-tag" }, tag)];
+const tagEl = (tag) => el("span", { class: "dex-tag", title: ISLET_TAGS[tag] || null }, tag);
+const nameKids = (name, tag) => [name, tag && " ", tag && tagEl(tag)];
 
 /** Purple and Gold creatures and flowers have their name picked out in that colour. */
 const rarityClass = (name) => {
@@ -169,7 +186,7 @@ function openableItem(name, on, tag, { fk, sr, open, cls = "", radiant = false }
       onclick: open,
     }, el("span", { class: "dex-name" }, el("span", { class: "rar-name" }, name),
          radiant && [" ", el("span", { class: "radiant-tag", title: "You have the Radiant variant" }, "✦ Radiant")],
-         tag && [" ", el("span", { class: "dex-tag" }, tag)],
+         tag && [" ", tagEl(tag)],
          el("span", { class: "sr-only" }, sr)),
        el("span", { class: "dish-go", "aria-hidden": "true" }, chevronIcon())));
 }
@@ -187,11 +204,17 @@ function drawCategoryTabs(u, cat) {
     }, el("span", { class: "subtab-label" }, c.label),
        el("span", { class: "subtab-count" }, `${countIn(all, haveOf(u, c.id))}/${all.length}`));
   }));
+  // On phones the buttons scroll sideways: keep the chosen one in view.
+  const box = $("#dex-tabs"), sel = $("#dex-tab-" + cat.id);
+  if (box.scrollWidth > box.clientWidth && sel && (sel.offsetLeft < box.scrollLeft || sel.offsetLeft + sel.offsetWidth > box.scrollLeft + box.clientWidth)) {
+    box.scrollLeft = sel.offsetLeft - 16;
+  }
 }
 
 function emptyNote(cat, q) {
   return el("p", { class: "muted small dex-empty" },
-    state.dexFilter === "missing" && !q ? `You've found every ${cat.noun[0]}.`
+    state.dexFilter === "now" && !q ? "Nothing new is out in these conditions. Try another time of day or weather."
+    : state.dexFilter === "missing" && !q ? `You've found every ${cat.noun[0]}.`
       : q ? `No ${cat.noun[1]} match “${state.dexQuery.trim()}”.` : `No ${cat.noun[1]} match.`);
 }
 
@@ -236,11 +259,17 @@ function elsewhereLine(cat, search, shownAny) {
 }
 
 function drawList(cat, have) {
-  const q = norm(state.dexQuery), search = searchFor(q);
-  const keep = (name) => (state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name]) && search.has(name);
+  // Item names are in English, so a search with no Latin letters or digits in it (say, in Korean) matches nothing,
+  // rather than being read as an empty search that shows everything.
+  const typed = state.dexQuery.trim(), q = norm(typed);
+  const search = typed && !q ? { has: () => false, close: false } : searchFor(q);
   const fold = FOLDING.has(cat.id), tags = cat.tags || {}, blocks = [];
+  const catchNow = state.dexFilter === "now", now = nowOf(state.user);
+  const keep = (name) => (catchNow ? !have[name] && outNow(name, tags[name], now)
+    : state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name]) && search.has(name);
   stickyHeads.disconnect();
   for (const s of cat.sections) {
+    if (catchNow && s.title === ISLET_SECTION) continue;
     const groups = s.groups.flatMap((g) => {
       const names = g.names.filter(keep);
       return names.length ? [dexBlock(cat, {
@@ -263,7 +292,7 @@ function drawList(cat, have) {
   const closeNote = search.close && shownAny
     && el("p", { class: "dex-elsewhere small" }, `Nothing is spelled “${state.dexQuery.trim()}”, so here are close matches.`);
   $("#dex-bulk").hidden = !fold;
-  $("#dex-groups").replaceChildren(...(shownAny ? [closeNote, elsewhere, ...blocks] : [emptyNote(cat, q), elsewhere]).filter(Boolean));
+  $("#dex-groups").replaceChildren(...(shownAny ? [closeNote, elsewhere, ...blocks] : [emptyNote(cat, typed), elsewhere]).filter(Boolean));
 }
 
 function drawDex() {
@@ -273,7 +302,7 @@ function drawDex() {
   drawCategoryTabs(u, cat);
   $("#dex-title").textContent = cat.label;
   setCount($("#dex-count"), countIn(all, have), all.length);
-  $("#dex-hint").textContent = (cat.id === "creatures" ? "Sorted by where they live. " : "")
+  $("#dex-hint").textContent = (cat.id === "creatures" ? "Sorted by where they live; an Islet tag means islets you reach on a Starsea Voyage (H83 and T31 are zones). " : "")
     + (cat.id === "dishes" ? "Tap a box to tick a dish, or its name for the recipe."
       : cat.id === "creatures" ? "Tap a box to tick a creature, or its name for when and where it spawns. Purple and Gold names are the rarer ones."
       : cat.id === "plants" ? "Tap a box to tick a plant, or a flower's name for its rarity and how to breed it."
@@ -283,7 +312,13 @@ function drawDex() {
     + " Saved under your username and never reset.";
   $("#dex-search").placeholder = `Search ${cat.noun[1]}`;
   $("#dex-search-label").textContent = `Search ${cat.noun[1]}`;
+  // Catch now is for creatures only; elsewhere it falls back to Missing, its nearest cousin.
+  if (state.dexFilter === "now" && cat.id !== "creatures") state.dexFilter = "missing";
+  $("#filter-now").hidden = cat.id !== "creatures";
   for (const b of $$(".dex-filter .chip")) b.setAttribute("aria-pressed", b.dataset.filter === state.dexFilter);
+  $("#dex-now").hidden = state.dexFilter !== "now";
+  const now = nowOf(u);
+  for (const g of $$("#dex-now [data-now]")) for (const b of g.children) b.setAttribute("aria-pressed", b.dataset.val === now[g.dataset.now]);
   drawList(cat, have);
 }
 /** Redraw just the Omnidex (for search and the filter, which change nothing else). */
@@ -303,6 +338,12 @@ export function initDex() {
   addRenderer(queueStuck);
   $("#dex-search").addEventListener("input", (e) => { state.dexQuery = e.target.value; renderDex(); });
   for (const b of $$(".dex-filter .chip")) b.addEventListener("click", () => { state.dexFilter = b.dataset.filter; renderDex(); });
+  for (const g of $$("#dex-now [data-now]")) for (const b of g.children) b.addEventListener("click", () => {
+    const u = state.user;
+    u.now = { ...nowOf(u), [g.dataset.now]: b.dataset.val };
+    saveUser();
+    renderDex();
+  });
   $("#dex-expand").addEventListener("click", () => setAllOpen(true));
   $("#dex-collapse").addEventListener("click", () => setAllOpen(false));
   addRenderer(drawDex);

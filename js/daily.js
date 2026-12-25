@@ -9,6 +9,7 @@ import { state, render, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
 import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak, haveOf } from "./user.js";
 import { toast, undoToast, countEl, setCount } from "./ui.js";
+import { placeCards } from "./columns.js";
 
 const RING = 314.16; // the progress ring's circumference (2π × 50)
 
@@ -66,7 +67,7 @@ function celebrate() {
 }
 
 /** One row: a checkbox with its label and hint, the moon ("Not today") button, and the edit button. */
-function taskRow({ id, label, hint, link, until, checked, onToggle, editControl, hiddenTask, skipped, onSkip }) {
+function taskRow({ id, label, hint, link, until, checked, onToggle, onEditTap, editControl, hiddenTask, skipped, onSkip }) {
   const input = el("input", { type: "checkbox", id: "t-" + id, "aria-label": label + (skipped ? " (not today)" : ""), "data-fk": "task:" + id });
   input.checked = checked;
   const skipBtn = onSkip && !checked && el("button", {
@@ -88,12 +89,19 @@ function taskRow({ id, label, hint, link, until, checked, onToggle, editControl,
       }, link.label, " ↗")),
     skipBtn,
     editControl);
-  // The whole row is the tap target; editing turns ticking off.
-  const toggle = () => { if (!state.edit) onToggle(!li.classList.contains("done")); };
+  // The whole row is the tap target. While editing, a tap does the row's edit action instead of ticking it.
+  const toggle = () => (state.edit ? onEditTap?.() : onToggle(!li.classList.contains("done")));
   li.addEventListener("click", (e) => { if (e.target.closest(".icon-btn, .task-link")) return; e.preventDefault(); toggle(); });
   input.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
   li.tabIndex = -1;
   return li;
+}
+
+/** Edit list: hide a built-in task, or bring a hidden one back. */
+function toggleHidden(u, id, hidden) {
+  if (hidden) delete u.hidden[id]; else u.hidden[id] = true;
+  delete u.done[id];
+  commit();
 }
 
 function drawGroups(u) {
@@ -114,10 +122,11 @@ function drawGroups(u) {
           const finished = commit(t.id);
           if (on && state.hideDone) undoToast(finished ? "All done for today" : `Ticked ${t.label}`, () => { delete u.done[t.id]; commit(); });
         },
+        onEditTap: () => toggleHidden(u, t.id, hidden),
         editControl: state.edit && el("button", {
           class: "icon-btn", type: "button", title: hidden ? "Show this task" : "Hide this task",
           "aria-label": (hidden ? "Show " : "Hide ") + t.label,
-          onclick: () => { if (hidden) delete u.hidden[t.id]; else u.hidden[t.id] = true; delete u.done[t.id]; commit(); },
+          onclick: () => toggleHidden(u, t.id, hidden),
         }, hidden ? "＋" : "－"),
       });
     }));
@@ -187,9 +196,19 @@ function drawCustom(u) {
         const finished = commit(c.id);
         if (on && state.hideDone) undoToast(finished ? "All done for today" : `Ticked ${c.label}`, () => { delete u.customDone[c.id]; commit(); });
       },
+      onEditTap: () => toast("Tap × to delete a task of your own"),
       editControl: el("button", {
         class: "icon-btn", type: "button", title: "Delete", "aria-label": "Delete " + c.label,
-        onclick: () => { u.custom = u.custom.filter((x) => x.id !== c.id); delete u.customDone[c.id]; commit(); },
+        onclick: () => {
+          // Put it back where it was, ticked or not, if the delete was a mis-tap.
+          const i = u.custom.findIndex((x) => x.id === c.id), wasDone = !!u.customDone[c.id];
+          u.custom.splice(i, 1); delete u.customDone[c.id]; commit();
+          undoToast(`Deleted ${c.label}`, () => {
+            u.custom.splice(Math.min(i, u.custom.length), 0, c);
+            if (wasDone) u.customDone[c.id] = true;
+            commit();
+          });
+        },
       }, "×"),
     });
   }));
@@ -269,6 +288,11 @@ function drawDaily() {
   $("#toggle-done").setAttribute("aria-pressed", state.hideDone);
   $("#toggle-edit").setAttribute("aria-pressed", state.edit);
   $("#toggle-edit").textContent = state.edit ? "Done editing" : "Edit list";
+  $("#edit-bar").hidden = !(state.edit && state.view === "daily");
+  $("#nb-sub").replaceChildren(...(state.edit
+    ? ["Tap a neighbour to hide them (say, one you haven't met yet), and tap again to bring them back. Hidden neighbours don't count toward your total."]
+    : ["Chat or give a gift once a day each. Tap someone once you've visited them, or their moon if you can't today. ",
+      el("b", {}, "Info"), " shows the gifts they love and what each Bond level unlocks."]));
   drawGroups(u);
   drawNeighbours(u);
   drawCustom(u);
@@ -282,6 +306,11 @@ export function initDaily() {
     render();
   });
   $("#toggle-edit").addEventListener("click", () => { state.edit = !state.edit; render(); });
+  $("#edit-done").addEventListener("click", () => {
+    state.edit = false;
+    render();
+    $("#toggle-edit").focus({ preventScroll: true });
+  });
 
   // The one-time tip on the long daily list.
   const closeTip = (edit) => {
@@ -304,4 +333,5 @@ export function initDaily() {
   });
 
   addRenderer(drawDaily);
+  addRenderer(placeCards); // after the cards are drawn
 }

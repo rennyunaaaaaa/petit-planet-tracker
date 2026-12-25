@@ -32,6 +32,9 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
   uses them (Teal Mooncycle Rose + Teal Mooncycle Rose = Cream Mooncycle Rose). Furniture shows where to get it,
   its price, crafting recipe and how to get its Inspo Card. Clothing shows where to buy it (Glenn's Goods, Loomix
   Mart, the Starsea Call gacha…) and its price. Purple and Gold creatures and flowers have their names in that colour, after a small dot.
+- **Catch now** (Creatures): set your planet's season, time of day and weather, and see the creatures you still need
+  that are out in those conditions. The game gives each planet its own conditions, so you set them rather than the
+  page guessing from the clock; they're saved with your progress. Islet-only creatures are left out.
 - **Search** forgives typos ("chiar" finds chairs) and tells you if a name is in another category
   ("Found in Miscellaneous"). In long lists the headings stay at the top, with a back-to-top button.
 - **Scan screenshots**: pick (or, on a computer, drop) screenshots of an Omnidex category and the names that can
@@ -40,9 +43,13 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 
 ## Profile and display
 
-- **Profile menu** (your name and picture, top right) holds Change profile picture, Move to another device
-  (a code you paste on another phone or computer) and Switch user. Importing a code asks first, because it
-  replaces that username's progress.
+- **Profile menu** (your name and picture, top right) holds Change profile picture, Back up or move to another
+  device (a code you paste on another phone or computer), Add to Home Screen and Switch user. Importing a code
+  asks first, because it replaces that username's progress. Every two weeks or so, once there's progress worth
+  keeping, a toast suggests copying a fresh backup code.
+- **Add to Home Screen**: the tracker installs like an app (its own icon, full screen, works offline). Chrome and
+  Edge get their own install prompt from the menu item; Safari has none a page can open, so it shows the steps
+  (Share → Add to Home Screen).
 - **Profile picture**: upload any PNG, JPG, WebP or GIF, then drag and zoom to crop it to a square (saved at
   256 × 256). There's a step-by-step guide for dressing up your resident in
   [Outfit Studio](https://petitplanetdex.com/tools/outfit-studio) and downloading the picture. The picture is saved
@@ -56,7 +63,16 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 
 It's a static site, so progress is stored in the visitor's browser (`localStorage`), keyed by username.
 The same username on a different device starts empty until you use the transfer code.
-Several people can use the same browser with different usernames.
+Several people can use the same browser with different usernames. Browsers can clear a site's storage (Safari
+does after about a week without a visit, unless the site is on the Home Screen), which is why the backup
+reminder exists.
+
+[`sw.js`](sw.js) is a service worker that keeps a copy of the page, its code and pictures so it opens offline.
+The page and code are fetched fresh whenever there's a connection, so a deploy shows straight away; pictures and
+fonts come from the copy first. When adding a new file under `js/` or `data/`, add it to `SHELL` in `sw.js`, and
+bump `CACHE` (`pptracker-v2`, …) if a picture is replaced under the same name.
+[`manifest.webmanifest`](manifest.webmanifest) and `img/app/` (icons drawn from the site's planet logo, from
+`img/app/icon.svg`) make it installable.
 
 ## How screenshot scanning works
 
@@ -104,11 +120,12 @@ Plain HTML, CSS and JavaScript with no build step and no dependencies. [`index.h
 | `js/state.js` | Shared state and `render()`, which redraws every part that registered with `addRenderer` |
 | `js/store.js`, `js/user.js` | `localStorage` keys, and each user's saved progress, day rollover, totals and streak |
 | `js/time.js`, `js/clock.js` | Servers, reset times, the countdown and the server picker |
-| `js/daily.js` | The daily list, neighbours, your own tasks and the progress ring |
+| `js/daily.js`, `js/columns.js` | The daily list, neighbours, your own tasks and the progress ring; sharing the cards out into even columns |
 | `js/dex.js`, `js/dish.js`, `js/info.js` | The Omnidex lists and search; the dish recipe dialog; the info dialog for creatures, flowers, furniture, clothing and neighbours |
 | `js/scan.js`, `js/scanner.js` | The scan tip and dialog; text recognition and name matching |
 | `js/nav.js`, `js/layout.js` | Welcome screen, Daily / Omnidex switch, page sizing and scroll effects |
-| `js/profile.js`, `js/avatar.js`, `js/transfer.js` | Profile menu, profile picture and crop, transfer codes |
+| `js/profile.js`, `js/avatar.js`, `js/transfer.js` | Profile menu, profile picture and crop, transfer codes and the backup reminder |
+| `js/install.js`, `sw.js` | Add to Home Screen (install prompt or Safari steps); the offline copy |
 | `js/prefs.js`, `js/switches.js`, `js/sky.js` | Display settings, sliding switch highlights, the animated sky |
 | `js/ui.js`, `js/dom.js` | Toasts, dialogs, menus, focus keeping; small DOM helpers |
 

@@ -1,0 +1,16 @@
+{
+  "name": "Petit Planet Daily Tracker",
+  "short_name": "Petit Planet",
+  "description": "A daily checklist and Omnidex tracker for Petit Planet. Unofficial fan site.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f3f8f",
+  "theme_color": "#1f3f8f",
+  "icons": [
+    { "src": "img/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -6,7 +6,9 @@
 //     custom, hidden,                  your own tasks; tasks and neighbours hidden with "Edit list"
 //     history,                         { day: { done, total } } for about 90 days, for the streak
 //     dex, omni,                       Omnidex ticks (creatures in dex, other categories in omni[category])
-//     seen }                           one-time tips already dismissed
+//     seen,                            one-time tips already dismissed
+//     backedUp,                        the day a backup code was last copied (or last suggested)
+//     now }                            { season, time, weather } last set for the Omnidex's Catch now filter
 import { TASKS, NEIGHBOURS, RENAMED_NEIGHBOURS } from "../data/tasks.js";
 import { OMNIDEX_RENAMED } from "../data/omnidex.js";
 import { store, KEYS, normalise, userKey } from "./store.js";

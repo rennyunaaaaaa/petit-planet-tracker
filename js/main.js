@@ -18,6 +18,7 @@ import { initInfo } from "./info.js";
 import { initProfile } from "./profile.js";
 import { initAvatar } from "./avatar.js";
 import { initTransfer } from "./transfer.js";
+import { initInstall } from "./install.js";
 
 wireDialogs();
 initPrefs();
@@ -34,11 +35,17 @@ initInfo();
 initProfile();
 initAvatar();
 initTransfer();
+initInstall();
 
 // Another tab changed this user's progress: load it again.
 addEventListener("storage", (e) => {
   if (state.user && e.key === userKey(state.user.name)) { state.user = loadUser(state.user.name); render(); }
 });
+
+// Keep a copy of the page so it opens offline, above all once it's on a Home Screen (sw.js).
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
 
 const last = store.get(KEYS.last);
 if (last) enter(last); else showGate();

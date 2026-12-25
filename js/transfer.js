@@ -7,6 +7,25 @@ import { blankUser, ensureServer, migrateNames, rollDay, saveUser } from "./user
 import { toast, openDialog, closeDialog } from "./ui.js";
 import { getAvatar, saveAvatar, isAvatarData } from "./avatar.js";
 import { tick } from "./clock.js";
+import { dayKey } from "./time.js";
+
+// A nudge to copy a backup code now and then: browsers can clear a site's storage (Safari does
+// after about a week without a visit), and the code is the only copy kept anywhere else.
+const REMIND_DAYS = 14;
+const daysSince = (day) => (Date.parse(dayKey()) - Date.parse(day)) / 864e5;
+const hasProgress = (u) => Object.keys(u.history).length >= 3
+  || Object.values({ ...u.omni, dex: u.dex }).some((have) => have && Object.keys(have).length >= 5);
+
+/** Called after a user opens the tracker. Asks at most once every two weeks, and never on day one. */
+export function remindBackup() {
+  const u = state.user;
+  if (!u) return;
+  if (!u.backedUp) { u.backedUp = dayKey(); saveUser(); return; }
+  if (daysSince(u.backedUp) < REMIND_DAYS || !hasProgress(u)) return;
+  u.backedUp = dayKey(); // asked; next time is two weeks on, whatever they choose
+  saveUser();
+  toast("Keep a backup code in case this browser clears your progress", { label: "Back up", fn: openBackup });
+}
 
 const BAD_CODE = "That code doesn't look right — copy the whole thing and try again.";
 // The code is base64 JSON: { app: "pptracker", user, avatar? }.
@@ -85,6 +104,8 @@ export function initTransfer() {
     const box = $("#backup-code");
     try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand?.("copy"); }
     toast("Code copied");
+    state.user.backedUp = dayKey();
+    saveUser();
   });
   $("#do-import").addEventListener("click", checkCode);
   $("#import-replace").addEventListener("click", replaceProgress);

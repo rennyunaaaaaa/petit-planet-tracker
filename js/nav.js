@@ -4,6 +4,7 @@ import { state, render, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
 import { loadUser, saveUser } from "./user.js";
 import { tick } from "./clock.js";
+import { remindBackup } from "./transfer.js";
 
 // Fade-out times (they match the CSS).
 const SCREEN_OUT = 200;
@@ -57,6 +58,7 @@ export function enter(name) {
   render();
   tick(); // show this user's server and countdown straight away
   swapScreens([$("#tracker"), $("#profile-btn")], [$("#gate")]);
+  setTimeout(remindBackup, 2500);
 }
 
 // ---------- Daily ↔ Omnidex ----------
@@ -66,6 +68,7 @@ async function switchView(view) {
   if (view === state.view) return;
   const id = ++viewSwap, content = $(".content");
   state.view = view;
+  state.edit = false; // editing is for the daily list; coming back finds it in normal use
   store.set(KEYS.view, view);
   for (const b of $$(".tab")) b.setAttribute("aria-selected", b.dataset.view === view); // the switch slides over now
   content.classList.remove("view-in");

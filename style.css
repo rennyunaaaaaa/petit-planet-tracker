@@ -352,12 +352,16 @@ main { max-width: 720px; margin: -40px auto 0; padding: 0 16px 24px; position: r
 /* Daily cards flow into two columns whenever the content area is wide enough. */
 @container (min-width: 700px) {
   .daily-cols { columns: 2; column-gap: 16px; }
-  .daily-cols #groups { display: contents; }
+  .daily-cols #groups, .daily-side { display: contents; }
   .daily-cols .card { break-inside: avoid; display: inline-block; width: 100%; }
 }
-@container (min-width: 1200px) {
-  .daily-cols { columns: 3; }
+/* js/columns.js then shares the cards out evenly: 2 columns from 700px, 3 from 1200px. Each card spans as many
+   1px rows as it is tall, in the column it was given. */
+.daily-cols.masonry {
+  columns: auto; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: 1px; column-gap: 16px; align-items: start;
 }
+.daily-cols.masonry .card { display: block; margin-bottom: 0; }
 
 /* Switching between the welcome screen and the tracker, and between Daily and Omnidex */
 .view-out { animation: view-out .16s ease-in forwards; pointer-events: none; }
@@ -378,7 +382,7 @@ main { max-width: 720px; margin: -40px auto 0; padding: 0 16px 24px; position: r
 .card h3 { font-size: 19px; }
 .card-sub { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
 .count {
-  flex: none; font-size: 13px; font-weight: 700; color: var(--ink-3);
+  flex: none; font-size: 13px; font-weight: 700; color: var(--ink-2); /* ink-3 is too faint for numbers (2.7:1) */
   font-variant-numeric: tabular-nums;
 }
 .count.complete { color: var(--leaf); }
@@ -549,7 +553,7 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 .dex-bar.full .dex-bar-fill { background: var(--leaf); }
 .ring-label { position: absolute; inset: 0; display: grid; place-content: center; font-family: var(--display); text-align: center; line-height: 1; }
 .ring-label strong { font-size: 32px; font-weight: 600; }
-.ring-label > span { margin-top: 4px; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ring-label > span { margin-top: 4px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 /* ===== 10. Daily list ===== */
 .list-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -560,6 +564,19 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
   background: var(--navy-soft); border-radius: var(--r-lg);
 }
 .edit-mode .edit-hint { display: block; }
+/* While editing, a bar along the bottom keeps the way out in reach however far down the list you are. */
+.edit-bar {
+  position: fixed; z-index: 25; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 18px; border-radius: var(--r-lg);
+  background: var(--navy-deep); color: #fff; font-weight: 700; font-size: 14px; box-shadow: var(--shadow-pop);
+  animation: bar-in .25s var(--settle);
+}
+.edit-bar[hidden] { display: none; }
+@keyframes bar-in { from { opacity: 0; transform: translate(-50%, 16px); } }
+/* Toasts and the back-to-top button sit above the bar */
+body.edit-mode:has(.edit-bar:not([hidden])) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+body.edit-mode:has(.edit-bar:not([hidden])) .to-top { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Tasks: the whole row is the tap target */
 .task-list { list-style: none; margin: 8px -8px 0; padding: 0; }
@@ -685,11 +702,14 @@ html[data-theme="dark"] .nb-face.has-icon { background: color-mix(in srgb, var(-
   display: block; padding: 6px 8px 0; font-size: 13px; color: var(--ink-2);
 }
 
+/* A soft green wash, the colour of a full progress ring */
 .all-done {
-  margin-bottom: 16px; padding: 14px 18px; border-radius: var(--r-lg);
-  background: var(--navy-deep); color: #fff; text-align: center; font-size: 14px;
+  margin-bottom: 16px; padding: 14px 18px; border-radius: var(--r-lg); text-align: center; font-size: 14px;
+  background: color-mix(in srgb, var(--leaf) 12%, var(--surface)); color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--leaf) 28%, transparent);
 }
-.all-done strong { color: var(--gold-soft); font-family: var(--display); font-weight: 600; font-size: 16px; }
+.all-done strong { color: var(--leaf); font-family: var(--display); font-weight: 600; font-size: 16px; }
+html[data-theme="dark"] .all-done strong { color: #9fd897; }
 
 /* ===== 11. Omnidex ===== */
 .subtabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 16px; }
@@ -751,6 +771,13 @@ html[data-theme="dark"] .nb-face.has-icon { background: color-mix(in srgb, var(-
 .scan-btn.appear { animation: pop-in .45s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes pop-in { from { opacity: 0; transform: scale(.6); } }
 .dex-bulk { display: flex; gap: 16px; justify-content: flex-end; margin: 12px 0 -4px; }
+.dex-filter .chip[hidden] { display: none; }
+/* Catch now: the planet's conditions, set by the player */
+.dex-now { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--sunk); display: grid; gap: 8px; }
+.dex-now[hidden] { display: none; }
+.dex-now > p { margin: 0; }
+.dex-now-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dex-now-row .field-label { margin: 0; min-width: 64px; }
 
 /* Headings: a main category (an area, or a group of its own) and its sub-categories */
 .dex-head-row { display: flex; align-items: center; gap: 12px; }
@@ -1105,9 +1132,13 @@ html[data-theme="dark"] .dialog-body > .info-art {
 .maybe-list { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ===== 13. Footer and toast ===== */
+.steps { margin: 12px 0 4px; padding-left: 22px; font-size: 14px; line-height: 1.5; }
+.steps li + li { margin-top: 6px; }
+.steps[hidden] { display: none; }
+.gate > .gate-lead { font-size: 17px; font-weight: 500; color: var(--ink); margin-bottom: 10px; }
 .foot { text-align: center; color: var(--ink-3); font-size: 13px; padding: 8px 24px calc(32px + env(safe-area-inset-bottom)); }
 .foot p + p { margin-top: 4px; }
-.foot .tiny { max-width: 560px; margin-left: auto; margin-right: auto; }
+.foot .tiny { max-width: 880px; margin-left: auto; margin-right: auto; line-height: 1.45; }
 .foot a { color: inherit; }
 
 .toast {
@@ -1179,7 +1210,9 @@ html[data-theme="dark"] .dialog-body > .info-art {
   .side-clock .reset-part { flex: 1; }
   .side-clock .reset-local { margin-top: 10px; }
   .side-clock :focus-visible { outline-color: var(--gold); }
-  .side .tabs { grid-auto-flow: row; }
+  /* The Daily / Omnidex switch heads the sidebar, so both views are in sight on a short laptop screen. */
+  .side { display: flex; flex-direction: column; }
+  .side .tabs { grid-auto-flow: row; order: -1; }
   .side .tab { text-align: left; padding: 12px 16px; }
   .progress-card { flex-direction: column; text-align: center; padding: 28px 20px 24px; }
   .progress-card .ring-wrap { width: 180px; height: 180px; }
@@ -1212,7 +1245,13 @@ html[data-theme="dark"] .dialog-body > .info-art {
   .progress-card .ring-wrap { width: 104px; height: 104px; }
   .progress-card .ring-label strong { font-size: 27px; }
   .progress-sub { font-size: 18px; }
-  .subtabs { display: none; } /* phones pick a category from the bars in the progress card */
+  /* Category buttons: one row you can swipe sideways, right under the Daily / Omnidex switch */
+  .subtabs {
+    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin: 0 -16px 14px; padding: 2px 16px 4px; scroll-padding-inline: 16px;
+  }
+  .subtabs::-webkit-scrollbar { display: none; }
+  .subtab { flex: none; min-width: 104px; scroll-snap-align: start; }
   .scan-tip-go { display: none; }
   .dex-tools { grid-template-columns: minmax(0, 1fr); }
   .dex-grid { grid-template-columns: 1fr; gap: 0; }

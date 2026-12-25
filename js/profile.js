@@ -1,14 +1,15 @@
-// The profile button (top right) and its menu: change picture, move to another device, switch user.
+// The profile button (top right) and its menu: change picture, back up or move, add to Home Screen, switch user.
 import { $, $$ } from "./dom.js";
 import { state, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
 import { addMenu, closeMenus, showMenu, hideMenu, isMenuOpen } from "./ui.js";
 import { paintAvatar, openAvatar } from "./avatar.js";
 import { openBackup } from "./transfer.js";
+import { openInstall } from "./install.js";
 import { showGate } from "./nav.js";
 import { streakText } from "./daily.js";
 
-const items = () => $$("#profile-menu .menu-item");
+const items = () => $$("#profile-menu .menu-item").filter((b) => !b.hidden);
 
 /** The menu drops down under the button, kept inside the screen. */
 function placeMenu() {
@@ -44,6 +45,7 @@ function choose(action) {
   closeProfileMenu(action !== "switch");
   if (action === "picture") openAvatar();
   else if (action === "backup") openBackup();
+  else if (action === "install") openInstall();
   else if (action === "switch") { store.set(KEYS.last, null); showGate(); }
 }
 

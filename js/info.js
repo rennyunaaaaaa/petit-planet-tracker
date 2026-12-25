@@ -100,15 +100,23 @@ const source = (m) => SOURCE_NOTES[m] || m;
 
 // ---------- Creatures ----------
 const WEATHER = { Rainy: "Only when it's raining", Snowy: "Only when it's snowing" };
+/** What an islet tag on a creature means, in words. */
+export const ISLET_TAGS = {
+  "Islet": "Lives on islets, which you reach on a Starsea Voyage",
+  "Islet H83": "Lives on islets in Hexia's zone H83, which you reach on a Starsea Voyage",
+  "Islet T31": "Lives on islets in Taffeh's zone T31, which you reach on a Starsea Voyage",
+};
+
 function drawCreature(name) {
   const c = CREATURE_INFO[name], p = place.creatures[name] || {};
   $("#info-kind").textContent = (p.group || "Creature").replace(/s$/, "").replace("Shore-Dweller", "Shore-dweller");
   $("#info-sci").textContent = c.sci || "";
   $("#info-sci").hidden = !c.sci;
-  const where = [p.section, creatureTags[name] && "(" + creatureTags[name] + ")"].filter(Boolean).join(" ");
+  const tag = creatureTags[name];
   $("#info-facts").replaceChildren(...[
     fact("Rarity", tierChip(c.q)),
-    fact("Where", where || "—"),
+    fact("Where", p.section || "—"),
+    tag && fact("Found", ISLET_TAGS[tag] || tag),
     fact("Time", list(c.times)),
     fact("Season", list(c.seasons)),
     fact("Habitat", list(c.habitats)),

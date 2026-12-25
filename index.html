@@ -7,6 +7,12 @@
   <meta name="description" content="A cosy daily checklist for Petit Planet. Pick a username and your progress is saved. Resets every day at 06:00 server time." />
   <meta name="theme-color" content="#1f3f8f" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='20' fill='%2379c7a6'/%3E%3Cellipse cx='32' cy='34' rx='30' ry='8' fill='none' stroke='%23f6d77a' stroke-width='4'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="img/app/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Petit Planet" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -120,11 +126,12 @@
     <!-- ===== Username gate ===== -->
     <section id="gate" class="card gate" hidden>
       <h2>Welcome</h2>
-      <p class="muted">Choose a username to save your progress. There's no password: your checklist is kept on this device under that name.</p>
+      <p class="gate-lead">Tick off your Petit Planet dailies before the 06:00 reset, and track every creature, plant, dish, piece of furniture and outfit in your Omnidex.</p>
+      <p class="muted">Choose a username to start. There's no password or account: your progress is kept on this device under that name.</p>
       <form id="gate-form" autocomplete="off">
         <label for="username" class="sr-only">Username</label>
         <input id="username" name="username" maxlength="24" placeholder="Your username" required
-               pattern="[A-Za-z0-9 _\-.]{2,24}" title="2–24 letters, numbers, spaces, _ - ." />
+               pattern="[\p{L}\p{N} _\-.]{2,24}" title="2–24 letters (any language), numbers, spaces, _ - ." />
         <button class="btn primary" type="submit">Continue</button>
       </form>
       <div id="known-users" class="known-users"></div>
@@ -179,12 +186,13 @@
           <div class="daily-cols">
             <div id="groups"></div>
 
+            <div class="daily-side">
             <div class="card neighbours">
               <div class="card-head">
                 <h3>Neighbours</h3>
                 <span class="count" id="nb-count">0/0</span>
               </div>
-              <p class="card-sub">Chat or give a gift once a day each. Tap someone once you've visited them, or their moon if you can't today. <b>Info</b> shows the gifts they love and what each Bond level unlocks.</p>
+              <p class="card-sub" id="nb-sub">Chat or give a gift once a day each. Tap someone once you've visited them, or their moon if you can't today. <b>Info</b> shows the gifts they love and what each Bond level unlocks.</p>
               <div class="nb-grid" id="nb-grid"></div>
             </div>
 
@@ -198,6 +206,7 @@
                 <input id="custom-input" maxlength="80" placeholder="Add a daily task" />
                 <button class="btn" type="submit">Add</button>
               </form>
+            </div>
             </div>
           </div>
 
@@ -242,7 +251,35 @@
                 <button class="chip" type="button" data-filter="all">All</button>
                 <button class="chip" type="button" data-filter="missing">Missing</button>
                 <button class="chip" type="button" data-filter="have">Have</button>
+                <button class="chip" type="button" data-filter="now" id="filter-now" title="Creatures you still need that spawn in your planet's season, time and weather">Catch now</button>
               </div>
+            </div>
+            <div class="dex-now" id="dex-now" hidden>
+              <p class="small">Set these to what your planet shows right now, and you'll see the creatures you still need that are out.</p>
+              <div class="dex-now-row">
+                <span class="field-label" id="now-season-label">Season</span>
+                <div class="segmented" role="group" aria-labelledby="now-season-label" data-now="season">
+                  <button class="chip" type="button" data-val="Spring">Spring</button>
+                  <button class="chip" type="button" data-val="Summer">Summer</button>
+                  <button class="chip" type="button" data-val="Winter">Winter</button>
+                </div>
+              </div>
+              <div class="dex-now-row">
+                <span class="field-label" id="now-time-label">Time</span>
+                <div class="segmented" role="group" aria-labelledby="now-time-label" data-now="time">
+                  <button class="chip" type="button" data-val="Daytime">Day</button>
+                  <button class="chip" type="button" data-val="Nighttime">Night</button>
+                </div>
+              </div>
+              <div class="dex-now-row">
+                <span class="field-label" id="now-weather-label">Weather</span>
+                <div class="segmented" role="group" aria-labelledby="now-weather-label" data-now="weather">
+                  <button class="chip" type="button" data-val="Clear">Clear</button>
+                  <button class="chip" type="button" data-val="Rainy">Rain</button>
+                  <button class="chip" type="button" data-val="Snowy">Snow</button>
+                </div>
+              </div>
+              <p class="tiny muted">Islet creatures are left out: they only live on islets you reach on a Starsea Voyage.</p>
             </div>
             <div class="dex-bulk" id="dex-bulk" hidden>
               <button class="link-btn" id="dex-expand" type="button">Expand all</button>
@@ -266,7 +303,8 @@
       </span>
     </div>
     <button class="menu-item" type="button" role="menuitem" data-act="picture">Change profile picture</button>
-    <button class="menu-item" type="button" role="menuitem" data-act="backup">Move to another device</button>
+    <button class="menu-item" type="button" role="menuitem" data-act="backup">Back up or move to another device</button>
+    <button class="menu-item" type="button" role="menuitem" data-act="install" id="menu-install">Add to Home Screen</button>
     <button class="menu-item" type="button" role="menuitem" data-act="switch">Switch user</button>
   </div>
 
@@ -323,11 +361,31 @@
     </form>
   </dialog>
 
+  <!-- ===== Add to Home Screen ===== -->
+  <dialog id="install-dlg" data-light-dismiss aria-labelledby="install-title">
+    <form method="dialog" class="dialog-body">
+      <h3 id="install-title">Add to Home Screen</h3>
+      <p class="muted small">The tracker then opens from its own icon like an app, full screen, and works without a connection. Your progress stays the same: it's kept on this device either way.</p>
+      <ol class="steps" id="install-ios">
+        <li>Open this page in <strong>Safari</strong>.</li>
+        <li>Tap the <strong>Share</strong> button (the square with an arrow pointing up).</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+      </ol>
+      <ol class="steps" id="install-other">
+        <li>In <strong>Chrome</strong> on Android, tap the <strong>&#8942;</strong> menu, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+        <li>On a computer, Chrome and Edge show an <strong>install</strong> icon at the right of the address bar.</li>
+      </ol>
+      <div class="row end">
+        <button class="btn primary" value="close">Done</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- ===== Backup dialog ===== -->
   <dialog id="backup">
     <form method="dialog" class="dialog-body">
       <h3>Move your progress</h3>
-      <p class="muted small">Your progress lives in this browser. To use it on another phone or computer, copy this code, open the tracker there with the same username, and paste it in. The code includes your profile picture.</p>
+      <p class="muted small">Your progress lives in this browser. To use it on another phone or computer, copy this code, open the tracker there with the same username, and paste it in. The code includes your profile picture. It's also worth keeping a copy somewhere safe (in a note, say): browsers can clear a site's data, and Safari does if you don't visit for about a week, unless you've added the tracker to your Home Screen.</p>
       <label for="backup-code" class="field-label">Your code</label>
       <textarea id="backup-code" rows="4" readonly></textarea>
       <div class="row">
@@ -449,13 +507,16 @@
 
   <footer class="foot">
     <p>Progress is saved on this device only.</p>
-    <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists, item details, recipes and neighbour info from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
-    <p class="tiny">Neighbour art and icons are official Petit Planet artwork; job titles and quotes are from the official Petit Planet website. Copyright © COGNOSPHERE. All Rights Reserved. All other property not derived from Petit Planet, and all rights, title, and interest therein (including intellectual property rights), belong to their respective rights holders.</p>
+    <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Omnidex lists, item details, recipes and neighbour info from <a href="https://petitplanetdex.com">petitplanetdex.com</a>. Neighbour art and icons are official Petit Planet artwork; job titles and quotes are from the official Petit Planet website. Copyright © COGNOSPHERE. All Rights Reserved. All other property not derived from Petit Planet, and all rights, title, and interest therein (including intellectual property rights), belong to their respective rights holders.</p>
   </footer>
 
   <button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
   </button>
+  <div class="edit-bar" id="edit-bar" hidden>
+    <span>Editing your daily list</span>
+    <button class="btn primary" id="edit-done" type="button">Done editing</button>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="js/main.js"></script>

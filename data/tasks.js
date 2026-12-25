@@ -8,7 +8,8 @@ export const TASKS = [
     group: "Log in",
     items: [
       { id: "login", label: "Claim login rewards", hint: "Event Center, e.g. \"Seven Cups of Tea Beneath the Boughs\"" },
-      { id: "hoyolab", label: "Check in on HoYoLAB", hint: "Outside the game — HoYoLAB app or website" },
+      { id: "hoyolab", label: "Check in on HoYoLAB", hint: "Outside the game — HoYoLAB app or website",
+        link: { label: "Check In", url: "https://www.hoyolab.com/circles/10", title: "The Petit Planet channel on HoYoLAB: press Check In there. Needs a HoYoLAB login." } },
     ],
   },
   {
