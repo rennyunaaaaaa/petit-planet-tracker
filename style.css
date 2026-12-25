@@ -908,8 +908,8 @@ dialog.closing::backdrop { animation: fade-out .18s ease-in forwards; }
 .tier { display: inline-block; padding: 0 7px; border-radius: var(--r-lg); font-size: 11px; font-weight: 800; vertical-align: 1px; }
 .tier-purple { background: #ece2fb; color: #6739b3; }
 .tier-gold { background: var(--gold-soft); color: #7a5800; }
-html[data-theme="dark"] .tier-purple { background: #6a4bc4; color: #f3ecff; }
-html[data-theme="dark"] .tier-gold { background: #8a6a12; color: #fff3c4; }
+html[data-theme="dark"] .tier-purple { background: #4a3390; color: #dccbff; }
+html[data-theme="dark"] .tier-gold { background: #5e4710; color: #ffdf7a; }
 .tier-blue { background: #dde8ff; color: #2350b0; }
 .tier-common { background: var(--sunk); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
 html[data-theme="dark"] .tier-blue { background: #23366b; color: #b8cdff; }
@@ -918,16 +918,13 @@ html[data-theme="dark"] .tier-blue { background: #23366b; color: #b8cdff; }
 /* Rarity: Purple and Gold names get a soft marker highlight in the list and in crossbreed lines. */
 .rar-purple .rar-name, .info-flower.rar-purple { --rar: #ece2fb; --rar-ink: #5b2ea6; }
 .rar-gold .rar-name, .info-flower.rar-gold { --rar: var(--gold-soft); --rar-ink: #6e4f00; }
-/* Dark mode: brighter fills so the marker stands out from the navy cards, with near-white text on top */
-html[data-theme="dark"] .rar-purple .rar-name, html[data-theme="dark"] .info-flower.rar-purple { --rar: #6a4bc4; --rar-ink: #f3ecff; }
-html[data-theme="dark"] .rar-gold .rar-name, html[data-theme="dark"] .info-flower.rar-gold { --rar: #8a6a12; --rar-ink: #fff3c4; }
+/* Dark mode mirrors light: the same half-height marker in a deep tint, with the text in a bright tint of the same colour */
+html[data-theme="dark"] .rar-purple .rar-name, html[data-theme="dark"] .info-flower.rar-purple { --rar: #4a3390; --rar-ink: #dccbff; }
+html[data-theme="dark"] .rar-gold .rar-name, html[data-theme="dark"] .info-flower.rar-gold { --rar: #5e4710; --rar-ink: #ffdf7a; }
 .rar-purple .rar-name, .rar-gold .rar-name {
   color: var(--rar-ink); padding: 0 3px; margin: 0 -3px; border-radius: var(--r-sm);
   background: linear-gradient(transparent 52%, var(--rar) 52%);
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
-}
-html[data-theme="dark"] .rar-purple .rar-name, html[data-theme="dark"] .rar-gold .rar-name {
-  background: linear-gradient(transparent 30%, var(--rar) 30%);
 }
 .radiant-tag {
   display: inline-block; padding: 1px 7px; border-radius: var(--r-lg); vertical-align: 1px; white-space: nowrap;
