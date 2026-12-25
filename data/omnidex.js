@@ -52,7 +52,7 @@ export const OMNIDEX = [
         { group: "Daisy", names: ["White Daisy", "Yellow Daisy", "Teal Daisy", "Pastel Pink Daisy", "Lime Daisy", "Violet Daisy"] },
         { group: "Mooncycle Rose", names: ["Pink Mooncycle Rose", "Blue Mooncycle Rose", "Teal Mooncycle Rose", "Mauve Mooncycle Rose", "Cream Mooncycle Rose", "Black Velvet Mooncycle Rose"] },
         { group: "Dwarf Dahlia", names: ["Yellow Dwarf Dahlia", "Orange Dwarf Dahlia", "Teal Dwarf Dahlia", "Pastel Pink Dwarf Dahlia", "Cream Dwarf Dahlia", "Amethyst Dwarf Dahlia", "Blush Dwarf Dahlia"] },
-        { group: "Purple Stock", names: ["Purple Stock", "Pink Stock", "Teal Stock", "Fuchsia Stock", "Primrose Stock", "Twilight Stock", "Dusty Stock", "Nightstar Stock"] },
+        { group: "Stock", names: ["Purple Stock", "Pink Stock", "Teal Stock", "Fuchsia Stock", "Primrose Stock", "Twilight Stock", "Dusty Stock", "Nightstar Stock"] },
         { group: "Canna", names: ["Orange Canna", "Yellow Canna", "Red Canna", "Saffron Canna", "Blush Canna", "Jade Gold Canna", "Champagne Canna"] },
         { group: "Moss Rose", names: ["White Moss Rose", "Purple Moss Rose", "Yellow Moss Rose", "Fuchsia Moss Rose", "Tangerine Moss Rose", "Blush Moss Rose", "Alpenglow Moss Rose", "Amberglow Moss Rose"] },
         { group: "Agapanthus", names: ["Blue Agapanthus", "Purple Agapanthus", "White Agapanthus", "Blue Ice Agapanthus", "Blush Agapanthus", "Baby Blue Agapanthus", "Black Velvet Agapanthus"] },

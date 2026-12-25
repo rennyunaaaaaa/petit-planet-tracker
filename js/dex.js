@@ -8,6 +8,7 @@ import { haveOf, setHave, saveUser } from "./user.js";
 import { undoToast, countEl, setCount, keepFocus } from "./ui.js";
 import { norm } from "./scanner.js";
 import { hasRecipe, openDish } from "./dish.js";
+import { hasInfo, openInfo, rarityOf, hasRadiant } from "./info.js";
 
 /** Every name in each category, by category id. */
 export const NAMES = Object.fromEntries(OMNIDEX.map((c) => [c.id, c.sections.flatMap((s) => s.groups.flatMap((g) => g.names))]));
@@ -109,9 +110,21 @@ function toggleHave(name, on) {
 // A plain space (not a margin) sits between name and tag, so a tag that wraps starts flush left.
 const nameKids = (name, tag) => [name, tag && " ", tag && el("span", { class: "dex-tag" }, tag)];
 
+/** Purple and Gold creatures and flowers have their name picked out in that colour. */
+const rarityClass = (name) => {
+  const q = rarityOf(state.dexTab, name);
+  return q === "Purple" || q === "Gold" ? " rar-" + q.toLowerCase() : "";
+};
+
 function dexItem(name, have, tag) {
-  const on = !!have[name];
-  if (state.dexTab === "dishes" && hasRecipe(name)) return dishItem(name, on, tag);
+  const on = !!have[name], tab = state.dexTab;
+  if (tab === "dishes" && hasRecipe(name)) return openableItem(name, on, tag, { fk: "dish", sr: ", recipe", open: () => openDish(name) });
+  if (hasInfo(tab, name)) {
+    return openableItem(name, on, tag, {
+      fk: "info", sr: ", details", open: () => openInfo(tab, name), cls: rarityClass(name),
+      radiant: tab === "creatures" && hasRadiant(name),
+    });
+  }
   return el("button", {
     class: "dex-item" + (on ? " done" : ""), type: "button", "aria-pressed": on, "data-fk": "dex:" + name,
     onclick: () => toggleHave(name, on),
@@ -119,17 +132,20 @@ function dexItem(name, have, tag) {
      el("span", { class: "dex-name" }, nameKids(name, tag)));
 }
 
-/** A dish row has two buttons: the box ticks it, the name opens its recipe. */
-function dishItem(name, on, tag) {
-  return el("div", { class: "dex-item dish" + (on ? " done" : "") },
+/** A row with two buttons: the box ticks it, the name opens its recipe or details. */
+function openableItem(name, on, tag, { fk, sr, open, cls = "", radiant = false }) {
+  return el("div", { class: "dex-item dish" + cls + (on ? " done" : "") },
     el("button", {
       class: "dish-tick", type: "button", "aria-pressed": on, "aria-label": name, "data-fk": "dex:" + name,
       onclick: () => toggleHave(name, on),
     }, el("span", { class: "check", "aria-hidden": "true" }, checkIcon())),
     el("button", {
-      class: "dish-open", type: "button", "aria-haspopup": "dialog", "data-fk": "dish:" + name,
-      onclick: () => openDish(name),
-    }, el("span", { class: "dex-name" }, nameKids(name, tag), el("span", { class: "sr-only" }, ", recipe")),
+      class: "dish-open", type: "button", "aria-haspopup": "dialog", "data-fk": fk + ":" + name,
+      onclick: open,
+    }, el("span", { class: "dex-name" }, el("span", { class: "rar-name" }, name),
+         radiant && [" ", el("span", { class: "radiant-tag", title: "You have the Radiant variant" }, "✦ Radiant")],
+         tag && [" ", el("span", { class: "dex-tag" }, tag)],
+         el("span", { class: "sr-only" }, sr)),
        el("span", { class: "dish-go", "aria-hidden": "true" }, chevronIcon())));
 }
 
@@ -232,6 +248,10 @@ function drawDex() {
   setCount($("#dex-count"), countIn(all, have), all.length);
   $("#dex-hint").textContent = (cat.id === "creatures" ? "Sorted by where they live. " : "")
     + (cat.id === "dishes" ? "Tap a box to tick a dish, or its name for the recipe."
+      : cat.id === "creatures" ? "Tap a box to tick a creature, or its name for when and where it spawns. Purple and Gold names are the rarer ones."
+      : cat.id === "plants" ? "Tap a box to tick a plant, or a flower's name for its rarity and how to breed it."
+      : cat.id === "furniture" ? "Tap a box to tick a piece, or its name for where to get it, its crafting recipe and Inspo Card."
+      : cat.id === "clothing" ? "Tap a box to tick an item, or its name for where to buy it."
       : `Tap ${cat.noun[0] === "item" ? "an item" : "a " + cat.noun[0]} to tick it.`)
     + " Saved under your username and never reset.";
   $("#dex-search").placeholder = `Search ${cat.noun[1]}`;

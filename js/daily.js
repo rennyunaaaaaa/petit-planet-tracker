@@ -1,6 +1,7 @@
 // The daily list (built-in tasks, neighbours, your own tasks) and today's progress ring.
 import { TASKS, NEIGHBOURS } from "../data/tasks.js";
-import { $, el, checkIcon, moonIcon, colourFor, reduceMotion, later } from "./dom.js";
+import { $, el, checkIcon, moonIcon, infoIcon, colourFor, reduceMotion, later } from "./dom.js";
+import { hasNeighbourInfo, openNeighbour } from "./info.js";
 import { meteorShower, setFestive } from "./sky.js";
 import { OMNIDEX } from "../data/omnidex.js";
 import { NAMES, switchCategory } from "./dex.js";
@@ -62,7 +63,7 @@ function celebrate() {
 }
 
 /** One row: a checkbox with its label and hint, the moon ("Not today") button, and the edit button. */
-function taskRow({ id, label, hint, until, checked, onToggle, editControl, hiddenTask, skipped, onSkip }) {
+function taskRow({ id, label, hint, link, until, checked, onToggle, editControl, hiddenTask, skipped, onSkip }) {
   const input = el("input", { type: "checkbox", id: "t-" + id, "aria-label": label + (skipped ? " (not today)" : ""), "data-fk": "task:" + id });
   input.checked = checked;
   const skipBtn = onSkip && !checked && el("button", {
@@ -78,12 +79,15 @@ function taskRow({ id, label, hint, until, checked, onToggle, editControl, hidde
       el("span", { class: "task-label" }, label,
         until && el("span", { class: "season" }, "Seasonal"),
         skipped && el("span", { class: "skip-tag" }, "Not today")),
-      hint && el("span", { class: "task-hint" }, hint)),
+      hint && el("span", { class: "task-hint" }, hint),
+      link && !state.edit && el("a", {
+        class: "task-link", href: link.url, target: "_blank", rel: "noopener", title: link.title,
+      }, link.label, " ↗")),
     skipBtn,
     editControl);
   // The whole row is the tap target; editing turns ticking off.
   const toggle = () => { if (!state.edit) onToggle(!li.classList.contains("done")); };
-  li.addEventListener("click", (e) => { if (e.target.closest(".icon-btn")) return; e.preventDefault(); toggle(); });
+  li.addEventListener("click", (e) => { if (e.target.closest(".icon-btn, .task-link")) return; e.preventDefault(); toggle(); });
   input.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
   li.tabIndex = -1;
   return li;
@@ -98,7 +102,7 @@ function drawGroups(u) {
     const list = el("ul", { class: "task-list" }, items.map((t) => {
       const hidden = !!u.hidden[t.id];
       return taskRow({
-        id: t.id, label: t.label, hint: t.hint, until: t.until, checked: !hidden && !!u.done[t.id], hiddenTask: hidden,
+        id: t.id, label: t.label, hint: t.hint, link: t.link, until: t.until, checked: !hidden && !!u.done[t.id], hiddenTask: hidden,
         skipped: !hidden && isSkipped(u, t.id),
         onSkip: state.edit || hidden ? null : (on) => { setSkip(u, t.id, on); if (on) delete u.done[t.id]; commit(); },
         onToggle: (on) => {
@@ -146,7 +150,12 @@ function drawNeighbours(u) {
       "aria-label": (skipped ? "Put back on today's list: " : "Not today: ") + n,
       onclick: () => { setSkip(u, key, !skipped); commit(); },
     }, moonIcon());
-    return el("div", { class: "nb-cell" }, tile, moon);
+    const info = !state.edit && hasNeighbourInfo(n) && el("button", {
+      class: "icon-btn skip-btn nb-info", type: "button", "aria-haspopup": "dialog", "data-fk": "nbinfo:" + n,
+      title: "Gifts and Bond levels", "aria-label": "Gifts and Bond levels: " + n,
+      onclick: () => openNeighbour(n),
+    }, infoIcon());
+    return el("div", { class: "nb-cell" }, tile, info, moon);
   }));
   const counted = NEIGHBOURS.filter((n) => !u.hidden["nb:" + n] && !isSkipped(u, "nb:" + n));
   setCount($("#nb-count"), counted.filter((n) => u.nb[n]).length, counted.length);

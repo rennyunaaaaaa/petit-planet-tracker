@@ -25,7 +25,8 @@ export const TASKS = [
     group: "Farm & home",
     items: [
       { id: "water", label: "Water your crops and flowers", hint: "Also cross-breed flowers and tend giant / dream crops" },
-      { id: "sell-crops", label: "Sell crops at the Greenmarket", hint: "Buying prices update at 12:00 and 20:00 server time" },
+      { id: "sell-crops", label: "Sell crops at the Greenmarket", hint: "Buying prices update at 12:00 and 20:00 server time",
+        link: { label: "Starmigo Market", url: "https://hoyo.link/AdzZrKdB8", title: "HoYoverse's official tool for finding the planet paying most for crops today. Needs a HoYoLAB login." } },
       { id: "wood-stone", label: "Chop trees and mine rocks", hint: "Wood, stone and ore are used for furniture" },
       { id: "stars", label: "Collect Shooting Stars and Drifting Stars", hint: "Shooting Stars: 3–5 a day from the sky (bug net). Drifting Stars: 1–3 a day on the beach" },
       { id: "snowman", label: "Build snowmen", hint: "Only on days your planet has snow — up to 3 a day", until: "2027-02-21" },

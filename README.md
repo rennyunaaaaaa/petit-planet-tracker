@@ -8,6 +8,8 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 - **Resets every day at 06:00 server time**, with a live countdown. Pick your server (America UTC−5, Europe UTC+1,
   Asia UTC+8, TW/HK/MO UTC+8); it's guessed from your time zone the first time and saved per username.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
+- **Neighbour info**: the **i** on a neighbour opens their favourite, liked and disliked gifts, birthday and daily
+  routine, signature recipe, and every Bond level with the quest that reaches it and what it unlocks.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
   Finish the whole list and the ring lights up, with a few shooting stars across the sky.
 - **Not today**: tap the moon on a task or neighbour you can't get to today (say, no snow for snowmen) and it
@@ -23,6 +25,11 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 - **Dish recipes**: tap a dish's name to see what it's cooked in, its energy and effect, the ingredients each slot
   takes (and whether it needs a Purple or Gold ingredient), and how you learn the recipe. The box in the recipe
   ticks the same dish as the box in the list.
+- **Details for everything else**: tap a name for more. Creatures show rarity, area, time, season, habitat and
+  weather, with a second tick for the **Radiant** variant. Flowers show rarity and every crossbreed that makes or
+  uses them (Teal Mooncycle Rose + Teal Mooncycle Rose = Cream Mooncycle Rose). Furniture shows where to get it,
+  its price, crafting recipe and how to get its Inspo Card. Clothing shows where to buy it (Glenn's Goods, Loomix
+  Mart, the Starsea Call gacha…) and its price. Purple and Gold creatures and flowers are highlighted in the list.
 - **Search** forgives typos ("chiar" finds chairs) and tells you if a name is in another category
   ("Found in Miscellaneous"). In long lists the headings stay at the top, with a back-to-top button.
 - **Scan screenshots**: pick (or, on a computer, drop) screenshots of an Omnidex category and the names that can
@@ -71,6 +78,10 @@ The data lives in [`data/`](data/):
   what each ingredient slot takes (`"Potato (Purple)"` needs that tier); `level`, `free` (Free Cooking) or `from`
   (a neighbour) says how the recipe is learned. Facts gathered from petitplanetdex.com's recipe pages, which each
   dish links back to.
+- [`data/details.js`](data/details.js) (creature spawns, flower rarity and crossbreeds),
+  [`data/furniture.js`](data/furniture.js), [`data/clothing.js`](data/clothing.js) and
+  [`data/neighbours.js`](data/neighbours.js): facts for the info dialog, from petitplanetdex.com's item data.
+  Furniture and clothing are only downloaded the first time a player opens one.
 
 ## Code
 
@@ -83,7 +94,7 @@ Plain HTML, CSS and JavaScript with no build step and no dependencies. [`index.h
 | `js/store.js`, `js/user.js` | `localStorage` keys, and each user's saved progress, day rollover, totals and streak |
 | `js/time.js`, `js/clock.js` | Servers, reset times, the countdown and the server picker |
 | `js/daily.js` | The daily list, neighbours, your own tasks and the progress ring |
-| `js/dex.js`, `js/dish.js` | The Omnidex lists and search; the dish recipe dialog |
+| `js/dex.js`, `js/dish.js`, `js/info.js` | The Omnidex lists and search; the dish recipe dialog; the info dialog for creatures, flowers, furniture, clothing and neighbours |
 | `js/scan.js`, `js/scanner.js` | The scan tip and dialog; text recognition and name matching |
 | `js/nav.js`, `js/layout.js` | Welcome screen, Daily / Omnidex switch, page sizing and scroll effects |
 | `js/profile.js`, `js/avatar.js`, `js/transfer.js` | Profile menu, profile picture and crop, transfer codes |

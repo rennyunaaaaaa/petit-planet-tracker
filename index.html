@@ -184,7 +184,7 @@
                 <h3>Neighbours</h3>
                 <span class="count" id="nb-count">0/0</span>
               </div>
-              <p class="card-sub">Chat or give a gift once a day each. Tap someone once you've visited them, or their moon if you can't today.</p>
+              <p class="card-sub">Chat or give a gift once a day each. Tap someone once you've visited them, or their moon if you can't today. The <b>i</b> in the corner shows the gifts they love and what each Bond level unlocks.</p>
               <div class="nb-grid" id="nb-grid"></div>
             </div>
 
@@ -417,9 +417,32 @@
     </form>
   </dialog>
 
+  <dialog id="info-dlg" aria-labelledby="info-title">
+    <form method="dialog" class="dialog-body">
+      <p class="dish-kind" id="info-kind"></p>
+      <h3 id="info-title"></h3>
+      <p class="info-sci" id="info-sci" hidden></p>
+      <div class="info-ticks">
+        <button class="dish-have" id="info-have" type="button" aria-pressed="false">
+          <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          In my Omnidex
+        </button>
+        <button class="dish-have radiant-have" id="info-radiant" type="button" aria-pressed="false" hidden>
+          <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span>Radiant variant <span class="radiant-spark" aria-hidden="true">✦</span></span>
+        </button>
+      </div>
+      <dl class="dish-facts" id="info-facts"></dl>
+      <div class="info-extra" id="info-extra"></div>
+      <div class="row end dish-foot">
+        <button class="btn ghost" value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="foot">
     <p>Progress is saved on this device only.</p>
-    <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists and recipes from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
+    <p class="tiny">Unofficial fan-made tool, not affiliated with HoYoverse / COGNOSPHERE. Petit Planet and related names belong to their owners. Omnidex lists, item details, recipes and neighbour info from <a href="https://petitplanetdex.com">petitplanetdex.com</a>.</p>
   </footer>
 
   <button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">

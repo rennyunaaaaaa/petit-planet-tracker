@@ -34,6 +34,8 @@ export const checkIcon = () => icon("0 0 24 24",
   '<path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>');
 export const moonIcon = () => icon("0 0 24 24",
   '<path d="M20.5 13.4A8.5 8.5 0 1 1 10.6 3.5a6.6 6.6 0 0 0 9.9 9.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>');
+export const infoIcon = () => icon("0 0 24 24",
+  '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5M12 7.6v.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>');
 export const chevronIcon = () => icon("0 0 16 16",
   '<path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', "fold-chevron");
 
