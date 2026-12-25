@@ -8,7 +8,7 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 - **Resets every day at 06:00 server time**, with a live countdown. Pick your server (America UTC−5, Europe UTC+1,
   Asia UTC+8, TW/HK/MO UTC+8); it's guessed from your time zone the first time and saved per username.
 - Daily tasks, a once-a-day check for each neighbour, and your own custom tasks.
-- **Neighbour info**: the **i** on a neighbour opens their favourite, liked and disliked gifts, birthday and daily
+- **Neighbour info**: the **Info** button under a neighbour opens their favourite, liked and disliked gifts, birthday and daily
   routine, signature recipe, and every Bond level with the quest that reaches it and what it unlocks.
 - Hide tasks you don't care about (**Edit list**), hide finished ones, and keep a completion streak.
   Finish the whole list and the ring lights up, with a few shooting stars across the sky.

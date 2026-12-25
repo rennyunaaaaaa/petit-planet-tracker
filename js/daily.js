@@ -151,10 +151,10 @@ function drawNeighbours(u) {
       onclick: () => { setSkip(u, key, !skipped); commit(); },
     }, moonIcon());
     const info = !state.edit && hasNeighbourInfo(n) && el("button", {
-      class: "icon-btn skip-btn nb-info", type: "button", "aria-haspopup": "dialog", "data-fk": "nbinfo:" + n,
-      title: "Gifts and Bond levels", "aria-label": "Gifts and Bond levels: " + n,
+      class: "nb-info", type: "button", "aria-haspopup": "dialog", "data-fk": "nbinfo:" + n,
+      title: "Gifts and Bond levels", "aria-label": "Info: " + n + "'s gifts and Bond levels",
       onclick: () => openNeighbour(n),
-    }, infoIcon());
+    }, infoIcon(), "Info");
     return el("div", { class: "nb-cell" }, tile, info, moon);
   }));
   const counted = NEIGHBOURS.filter((n) => !u.hidden["nb:" + n] && !isSkipped(u, "nb:" + n));
