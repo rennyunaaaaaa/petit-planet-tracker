@@ -57,7 +57,10 @@
 
   --font: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Nunito", system-ui, sans-serif;
   --display: "Fredoka", "M PLUS Rounded 1c", system-ui, sans-serif;
-  --stick-top: calc(66px + env(safe-area-inset-top)); /* just below the floating buttons */
+  /* The top row's clearance below the status bar. Where there is one (an iPhone's clock and Dynamic Island),
+     10px more keeps the buttons out of the soft blur iOS lays under it. Elsewhere it's 0. */
+  --safe-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 10px));
+  --stick-top: calc(66px + var(--safe-top)); /* just below the floating buttons */
   color-scheme: light;
 }
 
@@ -156,7 +159,7 @@ p { margin: 0; }
   overflow: hidden;
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-low) 100%);
   color: #fff;
-  padding: calc(72px + env(safe-area-inset-top)) 16px 96px; /* leaves the top row for the settings and profile buttons */
+  padding: calc(72px + var(--safe-top)) 16px 96px; /* leaves the top row for the settings and profile buttons */
 }
 .sky :focus-visible { outline-color: var(--gold); }
 #stars { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -237,7 +240,7 @@ h1 {
 
 .settings-btn {
   position: fixed; z-index: 18;
-  top: calc(14px + env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
+  top: calc(14px + var(--safe-top)); left: max(16px, env(safe-area-inset-left));
   width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
   color: #fff; cursor: pointer; border-radius: var(--r-lg);
   background: rgba(10, 25, 70, .38); border: 1px solid rgba(255, 255, 255, .18);
@@ -254,7 +257,7 @@ h1 {
 
 .topbar {
   position: fixed; z-index: 18;
-  top: calc(14px + env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right));
+  top: calc(14px + var(--safe-top)); right: max(16px, env(safe-area-inset-right));
 }
 .profile-btn {
   display: flex; align-items: center; gap: 10px;
@@ -910,9 +913,12 @@ dialog {
   border: 1px solid var(--line); border-radius: var(--r-lg);
   background: var(--surface); color: var(--ink);
   padding: 0; width: min(92vw, 460px);
-  max-height: calc(100dvh - 32px); overflow: auto;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto;
   box-shadow: var(--shadow-pop);
 }
+/* Centred between the status bar and the home bar, not under them: an iPhone's clock and Dynamic Island
+   take the taps there, so a × beneath them couldn't be pressed. */
+dialog:modal { top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom); }
 dialog::backdrop { background: rgba(16, 37, 90, .5); }
 dialog[open] { animation: dialog-in .24s var(--settle); }
 dialog[open]::backdrop { animation: fade-in .24s ease-out; }
@@ -1182,7 +1188,7 @@ html[data-theme="dark"] .dialog-body > .info-art {
 @media (max-width: 999.98px) {
   .side { display: contents; } /* lets the tabs stick for the whole page, not just the sidebar */
   .tabs {
-    position: sticky; top: calc(14px + env(safe-area-inset-top)); z-index: 10;
+    position: sticky; top: calc(14px + var(--safe-top)); z-index: 10;
     transition: box-shadow .2s ease, margin-left .3s var(--glide);
   }
   .tabs .tab { padding-top: 6px; padding-bottom: 6px; } /* same 44px height as the buttons either side */
@@ -1244,16 +1250,16 @@ html[data-theme="dark"] .dialog-body > .info-art {
 
 /* Phones */
 @media (max-width: 560px) {
-  :root { --stick-top: calc(64px + env(safe-area-inset-top)); }
-  .sky { padding-top: calc(64px + env(safe-area-inset-top)); padding-bottom: 88px; }
+  :root { --stick-top: calc(64px + var(--safe-top)); }
+  .sky { padding-top: calc(64px + var(--safe-top)); padding-bottom: 88px; }
   .planet { width: 92px; }
   .moon { width: 140px; }
   .mini-b { display: none; } /* keep a small sky uncluttered */
   .wisp { width: 160px; }
   .reset-part { padding: 8px 14px; }
-  .topbar { right: 12px; top: calc(12px + env(safe-area-inset-top)); }
-  .settings-btn { left: 12px; top: calc(12px + env(safe-area-inset-top)); }
-  .tabs { top: calc(12px + env(safe-area-inset-top)); }
+  .topbar { right: 12px; top: calc(12px + var(--safe-top)); }
+  .settings-btn { left: 12px; top: calc(12px + var(--safe-top)); }
+  .tabs { top: calc(12px + var(--safe-top)); }
   .profile-name { font-size: 15px; }
   .to-top { right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); }
   .top-shown .toast { max-width: calc(100vw - 136px); bottom: calc(16px + env(safe-area-inset-bottom)); }
