@@ -1,10 +1,11 @@
 // Moving around the page: the welcome screen and the tracker, and the Daily / Omnidex switch.
 import { $, $$, el, reduceMotion } from "./dom.js";
 import { state, render, addRenderer } from "./state.js";
-import { store, KEYS } from "./store.js";
+import { store, KEYS, userKey } from "./store.js";
 import { loadUser, saveUser } from "./user.js";
 import { tick } from "./clock.js";
-import { remindBackup } from "./transfer.js";
+import { remindBackup, decodeCode, applyCode, BAD_CODE } from "./transfer.js";
+import { toast } from "./ui.js";
 
 // Fade-out times (they match the CSS).
 const SCREEN_OUT = 200;
@@ -45,20 +46,64 @@ export function showGate() {
   $("#known-users").replaceChildren(...(store.get(KEYS.users) || []).map((name) =>
     el("button", { class: "chip", type: "button", onclick: () => enter(name) }, name)));
   $("#username").value = "";
+  $("#gate-code-box").value = "";
+  showGateCode(false);
   swapScreens([$("#gate")], [$("#tracker"), $("#profile-btn")], () => $("#username").focus({ preventScroll: true }));
 }
 
-/** Sign in as a username (at least 2 characters) and show their tracker. */
-export function enter(name) {
+/** Sign in as a username (at least 2 characters) and show their tracker.
+    `data` is a decoded transfer code to put in place of that username's progress. */
+export function enter(name, data = null) {
   if (!name || name.trim().length < 2) return;
   state.user = loadUser(name);
   saveUser();
+  if (data) {
+    const pictureSaved = applyCode(data);
+    setTimeout(() => toast(pictureSaved ? "Progress imported" : "Progress imported, but there was no room left for the profile picture"), 450);
+  }
   state.edit = false;
   state.scan = null;
   render();
   tick(); // show this user's server and countdown straight away
   swapScreens([$("#tracker"), $("#profile-btn")], [$("#gate")]);
   setTimeout(remindBackup, 2500);
+}
+
+// ---------- A code on the welcome screen ----------
+// So someone moving devices (an iPhone's Home Screen app starts empty) can paste their code straight away.
+function showGateCode(open) {
+  $("#gate-code").hidden = !open;
+  $("#gate-code-btn").setAttribute("aria-expanded", open);
+  gateError("");
+  cancelGateImport();
+}
+function gateError(msg) {
+  $("#gate-code-error").textContent = msg;
+  $("#gate-code-error").hidden = !msg;
+}
+let gatePending = null; // [name, data] waiting for "Replace progress"
+function cancelGateImport() {
+  gatePending = null;
+  $("#gate-code-confirm").hidden = true;
+  $("#gate-code-row").hidden = false;
+}
+async function gateImport() {
+  gateError("");
+  cancelGateImport();
+  let data;
+  try { data = await decodeCode($("#gate-code-box").value); } catch { return gateError(BAD_CODE); }
+  const field = $("#username"), typed = field.value.trim();
+  if (typed && !field.checkValidity()) return gateError("Usernames are 2–24 letters, numbers, spaces, _ - or .");
+  const name = typed || (typeof data.user.name === "string" ? data.user.name.trim() : "");
+  if (name.length < 2) { field.focus(); return gateError("Type a username above first."); }
+  if (!store.get(userKey(name))) return enter(name, data);
+  // That username already has progress here: ask before replacing it.
+  gatePending = [name, data];
+  $("#gate-code-confirm-text").replaceChildren("This device already has progress for ", el("strong", {}, name),
+    ". Importing replaces it with the progress in the code. This can't be undone.");
+  $("#gate-code-row").hidden = true;
+  $("#gate-code-confirm").hidden = false;
+  $("#gate-code-replace").focus();
 }
 
 // ---------- Daily ↔ Omnidex ----------
@@ -99,6 +144,15 @@ function drawViews() {
 
 export function initNav() {
   $("#gate-form").addEventListener("submit", (e) => { e.preventDefault(); enter($("#username").value); });
+  $("#gate-code-btn").addEventListener("click", () => {
+    const open = $("#gate-code").hidden;
+    showGateCode(open);
+    if (open) $("#gate-code-box").focus();
+  });
+  $("#gate-code-go").addEventListener("click", gateImport);
+  $("#gate-code-replace").addEventListener("click", () => { const p = gatePending; cancelGateImport(); if (p) enter(...p); });
+  $("#gate-code-cancel").addEventListener("click", () => { cancelGateImport(); $("#gate-code-go").focus(); });
+  $("#gate-code-box").addEventListener("input", () => { if (gatePending) cancelGateImport(); });
   for (const b of $$(".tab")) b.addEventListener("click", () => switchView(b.dataset.view));
   $(".tabs").addEventListener("keydown", (e) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;

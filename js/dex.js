@@ -321,8 +321,10 @@ function drawDex() {
     : "") + "Ticks are saved under your username and never reset.";
   $("#dex-search").placeholder = `Search ${cat.noun[1]}`;
   $("#dex-search-label").textContent = `Search ${cat.noun[1]}`;
-  // Out now is for creatures only; elsewhere it falls back to Missing, its nearest cousin.
-  if (state.dexFilter === "now" && cat.id !== "creatures") state.dexFilter = "missing";
+  // Out now is for creatures only; elsewhere it falls back to Missing, its nearest cousin, and comes back
+  // on Creatures unless another filter was picked in the meantime.
+  if (state.dexFilter === "now" && cat.id !== "creatures") { state.dexFilter = "missing"; state.nowAway = true; }
+  else if (state.nowAway && cat.id === "creatures") { state.dexFilter = "now"; state.nowAway = false; }
   $("#filter-now").hidden = cat.id !== "creatures";
   for (const b of $$(".dex-filter .chip")) b.setAttribute("aria-pressed", b.dataset.filter === state.dexFilter);
   $("#dex-now").hidden = state.dexFilter !== "now";
@@ -346,7 +348,7 @@ export function initDex() {
   addEventListener("resize", queueStuck);
   addRenderer(queueStuck);
   $("#dex-search").addEventListener("input", (e) => { state.dexQuery = e.target.value; renderDex(); });
-  for (const b of $$(".dex-filter .chip")) b.addEventListener("click", () => { state.dexFilter = b.dataset.filter; renderDex(); });
+  for (const b of $$(".dex-filter .chip")) b.addEventListener("click", () => { state.dexFilter = b.dataset.filter; state.nowAway = false; renderDex(); });
   for (const g of $$("#dex-now [data-now]")) for (const b of g.children) b.addEventListener("click", () => {
     const u = state.user;
     u.now = { ...nowOf(u), [g.dataset.now]: b.dataset.val };

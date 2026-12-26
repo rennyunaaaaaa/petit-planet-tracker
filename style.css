@@ -510,6 +510,10 @@ textarea { resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, 
 .gate > p { max-width: 400px; margin: 0 auto 20px; }
 #gate-form { display: flex; gap: 8px; max-width: 400px; margin: 0 auto; }
 #gate-form input { flex: 1; }
+.gate-code-btn { display: block; margin: 14px auto 0; font-size: 14px; }
+.gate-code { max-width: 400px; margin: 12px auto 0; text-align: left; display: grid; gap: 8px; }
+.gate-code[hidden], .gate-code .row[hidden], .gate-code .import-confirm[hidden] { display: none; }
+.gate-code > * { margin: 0; }
 .known-users { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .known-users:empty { display: none; }
 .known-users::before { content: "On this device"; width: 100%; font-size: 12px; font-weight: 700; color: var(--ink-3); }
@@ -783,7 +787,7 @@ html[data-theme="dark"] .all-done strong { color: #9fd897; }
 }
 .hint-btn:hover, .hint-btn[aria-expanded="true"] { color: var(--navy-ink); border-color: var(--navy-ink); }
 .dex-hint-more[hidden] { display: none; }
-/* Catch now: the planet's conditions, set by the player */
+/* Out now: the planet's conditions, set by the player */
 .dex-now { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--sunk); display: grid; gap: 8px; }
 .dex-now[hidden] { display: none; }
 .dex-now > p { margin: 0; }
@@ -1150,7 +1154,7 @@ html[data-theme="dark"] .dialog-body > .info-art {
 .steps li + li { margin-top: 6px; }
 .steps[hidden] { display: none; }
 .gate > .gate-lead { font-size: 17px; font-weight: 500; color: var(--ink); margin-bottom: 10px; }
-.foot { text-align: center; color: var(--ink-3); font-size: 13px; padding: 8px 24px calc(32px + env(safe-area-inset-bottom)); }
+.foot { text-align: center; color: var(--ink-2); font-size: 13px; padding: 8px 24px calc(32px + env(safe-area-inset-bottom)); }
 .foot p + p { margin-top: 4px; }
 .foot .tiny { max-width: 880px; margin-left: auto; margin-right: auto; line-height: 1.45; }
 .foot a { color: inherit; }
@@ -1285,6 +1289,9 @@ html[data-theme="dark"] .dialog-body > .info-art {
 }
 @media (max-width: 359px) {
   .planet { display: none; }
+  .segmented.dex-filter .chip, .dex-now-row .chip { padding: 0 9px; }
+  .dex-now-row { gap: 6px; }
+  .dex-now-row .field-label { min-width: 0; width: 100%; }
 }
 
 /* ===== 15. Reduced motion ===== */

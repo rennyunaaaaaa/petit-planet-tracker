@@ -114,6 +114,10 @@ export function streak(u) {
   return n;
 }
 
+/** Whether any day's whole list has been finished, today included. */
+export const finishedADay = (u) => streak(u) > 0
+  || Object.values(u.history).some((t) => t && t.total > 0 && t.done >= t.total);
+
 // ---------- Omnidex ----------
 /** The ticked names in one Omnidex category. Creatures live in u.dex (older saves), the rest in u.omni[tab]. */
 export function haveOf(u, tab) {

@@ -7,7 +7,7 @@ import { OMNIDEX } from "../data/omnidex.js";
 import { NAMES, switchCategory } from "./dex.js";
 import { state, render, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
-import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak, haveOf } from "./user.js";
+import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak, haveOf, finishedADay } from "./user.js";
 import { toast, undoToast, countEl, setCount } from "./ui.js";
 import { placeCards } from "./columns.js";
 
@@ -15,7 +15,9 @@ const RING = 314.16; // the progress ring's circumference (2π × 50)
 
 export function streakText(u) {
   const days = streak(u);
-  return days > 0 ? `${days}-day streak` : "Finish today's list to start a streak";
+  if (!days) return "Finish today's list to start a streak";
+  const t = totals(u);
+  return t.total > 0 && t.done >= t.total ? `${days}-day streak` : `${days}-day streak, finish today to make it ${days + 1}`;
 }
 
 /** Save a change to the daily list and redraw. `popId` makes that task's tick bounce.
@@ -284,7 +286,7 @@ function drawDaily() {
   const u = state.user;
   document.body.classList.toggle("hide-done", state.hideDone);
   document.body.classList.toggle("edit-mode", state.edit);
-  $("#edit-tip").hidden = !!u.seen?.editTip || state.edit;
+  $("#edit-tip").hidden = !!u.seen?.editTip || state.edit || finishedADay(u); // the list is no longer new to them
   $("#toggle-done").setAttribute("aria-pressed", state.hideDone);
   $("#toggle-edit").setAttribute("aria-pressed", state.edit);
   $("#toggle-edit").textContent = state.edit ? "Done editing" : "Edit list";

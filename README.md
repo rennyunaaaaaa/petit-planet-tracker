@@ -46,7 +46,8 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 - **Profile menu** (your name and picture, top right) holds Change profile picture, Back up or move to another
   device (a code you paste on another phone or computer), Add to Home Screen and Switch user. Importing a code
   asks first, because it replaces that username's progress. Every two weeks or so, once there's progress worth
-  keeping, a toast suggests copying a fresh backup code.
+  keeping, a toast suggests copying a fresh backup code. The welcome screen also takes a code (**Have a code from
+  another device?**), so a new device can open with your progress without making a username first.
 - **Add to Home Screen**: the tracker installs like an app (its own icon, full screen, works offline). Chrome and
   Edge get their own install prompt from the menu item; Safari has none a page can open, so it shows the steps
   (Share → Add to Home Screen). On iPhone and iPad the Home Screen app has its own storage, apart from Safari, so

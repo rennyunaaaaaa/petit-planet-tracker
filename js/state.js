@@ -12,6 +12,7 @@ export const state = {
   view: store.get(KEYS.view) === "dex" ? "dex" : "daily",
   dexTab: OMNIDEX.some((c) => c.id === savedTab) ? savedTab : OMNIDEX[0].id,
   dexFilter: "all", // "all", "missing", "have" or "now" (creatures out in the planet's conditions, still missing)
+  nowAway: false,   // Out now stood in for by Missing while another category is open, to come back on Creatures
   dexQuery: "",
   scan: null,     // the latest screenshot scan: { tab, status, error?, result? } (see scan.js)
   scanning: false,

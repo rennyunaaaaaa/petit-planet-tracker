@@ -134,6 +134,23 @@
                pattern="[\p{L}\p{N} _\-.]{2,24}" title="2–24 letters (any language), numbers, spaces, _ - ." />
         <button class="btn primary" type="submit">Continue</button>
       </form>
+      <button class="link-btn gate-code-btn" type="button" id="gate-code-btn" aria-expanded="false" aria-controls="gate-code">Have a code from another device?</button>
+      <div class="gate-code" id="gate-code" hidden>
+        <label for="gate-code-box" class="field-label">Paste your code</label>
+        <textarea id="gate-code-box" rows="3" placeholder="Paste code here"></textarea>
+        <p class="small muted">It opens under the username above, or under the name in the code if you leave that empty.</p>
+        <p class="small error" id="gate-code-error" hidden></p>
+        <div class="import-confirm" id="gate-code-confirm" role="alert" hidden>
+          <p class="small" id="gate-code-confirm-text"></p>
+          <div class="row end">
+            <button class="btn ghost" type="button" id="gate-code-cancel">Cancel</button>
+            <button class="btn danger" type="button" id="gate-code-replace">Replace progress</button>
+          </div>
+        </div>
+        <div class="row end" id="gate-code-row">
+          <button class="btn primary" type="button" id="gate-code-go">Import and open</button>
+        </div>
+      </div>
       <div id="known-users" class="known-users"></div>
     </section>
 
@@ -372,7 +389,7 @@
         <ol class="steps">
           <li><strong>Copy your code</strong> first: <button class="btn small-btn" type="button" id="install-copy">Copy my code</button></li>
           <li>In <strong>Safari</strong>, tap <strong>Share</strong> (the square with an arrow pointing up), then <strong>Add to Home Screen</strong> and <strong>Add</strong>.</li>
-          <li>Open the tracker from its new icon, enter the same username, then open your profile menu, choose <strong>Back up or move to another device</strong>, paste the code and tap <strong>Import</strong>.</li>
+          <li>Open the tracker from its new icon, tap <strong>Have a code from another device?</strong>, paste the code and tap <strong>Import and open</strong>.</li>
         </ol>
       </div>
       <ol class="steps" id="install-other">

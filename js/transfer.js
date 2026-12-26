@@ -29,7 +29,7 @@ export function remindBackup() {
   toast("Keep a backup code in case this browser clears your progress", { label: "Back up", fn: openBackup });
 }
 
-const BAD_CODE = "That code doesn't look right — copy the whole thing and try again.";
+export const BAD_CODE ="That code doesn't look right — copy the whole thing and try again.";
 // Codes from before short codes: base64 JSON, { app: "pptracker", user, avatar? }. They start "eyJ".
 const isOldCode = (code) => code.trim().startsWith("eyJ");
 const decodeOld = (code) => JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
@@ -58,19 +58,38 @@ function cancelImport() {
   $("#do-import").hidden = false;
 }
 
+/** Read a pasted code, short or old: { user, avatar? }. Throws if it isn't one. */
+export async function decodeCode(code) {
+  if (!code.trim()) throw new Error("empty");
+  if (!isOldCode(code)) return readCode(code);
+  const data = decodeOld(code);
+  if (data.app !== "pptracker" || !data.user || typeof data.user !== "object") throw new Error("not ours");
+  if (data.avatar != null && !isAvatarData(data.avatar)) throw new Error("bad picture");
+  return data;
+}
+
+/** Put a decoded code's progress in place of the signed-in user's, keeping their username.
+    Returns false if the picture didn't fit in storage (the progress is in either way). */
+export function applyCode(data) {
+  const name = state.user.name; // the progress moves to this username, whatever it was called before
+  state.user = Object.assign(blankUser(name), data.user, { name });
+  let pictureSaved = true;
+  // A code without a picture leaves the current one alone.
+  if (data.avatar) {
+    try { saveAvatar(name, data.avatar); } catch { pictureSaved = false; }
+  }
+  ensureServer(state.user);
+  migrateNames(state.user);
+  rollDay(state.user);
+  saveUser();
+  return pictureSaved;
+}
+
 async function checkCode() {
   showError("");
   let data;
-  const code = $("#import-code").value;
   try {
-    if (!code.trim()) throw new Error();
-    if (isOldCode(code)) {
-      data = decodeOld(code);
-      if (data.app !== "pptracker" || !data.user || typeof data.user !== "object") throw new Error();
-      if (data.avatar != null && !isAvatarData(data.avatar)) throw new Error();
-    } else {
-      data = await readCode(code);
-    }
+    data = await decodeCode($("#import-code").value);
   } catch {
     return showError(BAD_CODE);
   }
@@ -90,16 +109,7 @@ function replaceProgress() {
   if (!data) return;
   cancelImport();
   try {
-    const name = state.user.name; // the progress moves to this username, whatever it was called before
-    state.user = Object.assign(blankUser(name), data.user, { name });
-    // A code without a picture leaves the current one alone.
-    if (data.avatar) {
-      try { saveAvatar(name, data.avatar); } catch { showError("Progress imported, but this browser had no room left for the profile picture."); }
-    }
-    ensureServer(state.user);
-    migrateNames(state.user);
-    rollDay(state.user);
-    saveUser();
+    if (!applyCode(data)) showError("Progress imported, but this browser had no room left for the profile picture.");
     render();
     tick();
     if ($("#import-error").hidden) { closeDialog($("#backup")); toast("Progress imported"); }
