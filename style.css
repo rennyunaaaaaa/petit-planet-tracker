@@ -777,7 +777,12 @@ html[data-theme="dark"] .all-done strong { color: #9fd897; }
 .scan-btn svg { width: 18px; height: 18px; }
 .scan-btn.appear { animation: pop-in .45s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes pop-in { from { opacity: 0; transform: scale(.6); } }
-.dex-bulk { display: flex; gap: 16px; justify-content: flex-end; margin: 12px 0 -4px; }
+.dex-bulk { display: flex; gap: 16px; justify-content: flex-end; align-items: center; margin: 12px 0 -4px; }
+/* Rarest first: a toggle on the left of Expand all / Collapse all */
+.sort-chip { margin-right: auto; min-height: 30px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.sort-chip svg { width: 15px; height: 15px; }
+.sort-chip[hidden] { display: none; }
+.dex-bulk > * { white-space: nowrap; }
 .dex-filter .chip[hidden] { display: none; }
 .dex-filter .chip { white-space: nowrap; }
 .dex-out-total { margin: 14px 2px -2px; font-size: 14px; color: var(--ink-2); }
@@ -1296,6 +1301,10 @@ html[data-theme="dark"] .dialog-body > .info-art {
 @media (max-width: 359px) {
   .planet { display: none; }
   .segmented.dex-filter .chip, .dex-now-row .chip { padding: 0 9px; }
+  .dex-bulk { gap: 8px; }
+  .dex-bulk .link-btn { font-size: 12.5px; }
+  .sort-chip { padding: 0 9px; font-size: 12px; }
+  .sort-chip svg { display: none; } /* the words alone fit beside Expand all and Collapse all */
   .dex-now-row { gap: 6px; }
   .dex-now-row .field-label { min-width: 0; width: 100%; }
 }

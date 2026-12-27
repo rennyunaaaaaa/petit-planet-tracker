@@ -67,12 +67,12 @@ function launchStar() {
     setTimeout(() => finish(false), 8000);
     return;
   }
-  // Slow enough to catch: about four and a half seconds across, wobbling a little.
+  // Slow enough to catch: about eight seconds across, wobbling a little.
   const frames = Array.from({ length: 9 }, (_, i) => {
     const p = i / 8, x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p + Math.sin(p * Math.PI * 3) * 10;
     return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, opacity: p === 0 || p === 1 ? 0 : 1 };
   });
-  btn.animate(frames, { duration: 4500, easing: "linear" }).finished.then(() => finish(false), () => {});
+  btn.animate(frames, { duration: 8000, easing: "linear" }).finished.then(() => finish(false), () => {});
 }
 
 function wirePlanet() {

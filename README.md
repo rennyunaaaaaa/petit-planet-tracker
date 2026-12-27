@@ -35,6 +35,8 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
 - **Out now** (Creatures): set your planet's season, time of day and weather, and see the creatures you still need
   that are out in those conditions. The game gives each planet its own conditions, so you set them rather than the
   page guessing from the clock; they're saved with your progress. Islet-only creatures are left out.
+- **Rarest first** (Creatures and Plants): lists each group Gold, then Purple, then Blue, then Common (crops last),
+  instead of the in-game order. It works with every filter and search, and the choice is remembered.
 - **Search** forgives typos ("chiar" finds chairs) and tells you if a name is in another category
   ("Found in Miscellaneous"). In long lists the headings stay at the top, with a back-to-top button.
 - **Scan screenshots**: pick (or, on a computer, drop) screenshots of an Omnidex category and the names that can

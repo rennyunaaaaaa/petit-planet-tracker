@@ -261,6 +261,15 @@ function elsewhereLine(cat, search, shownAny) {
     }, `${c.label} (${n})`)]), ".");
 }
 
+// Rarest first: Gold, Purple, Blue, Common, then anything without a tier (crops among the plants).
+// Within a tier the in-game order stays.
+const RARITY_TABS = new Set(["creatures", "plants"]);
+const TIER = { Gold: 0, Purple: 1, Blue: 2, Common: 3 };
+const byRarity = (tab, names) => names
+  .map((name, i) => [TIER[rarityOf(tab, name)] ?? 4, i, name])
+  .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  .map((x) => x[2]);
+
 function drawList(cat, have) {
   // Item names are in English, so a search with no Latin letters or digits in it (say, in Korean) matches nothing,
   // rather than being read as an empty search that shows everything.
@@ -271,11 +280,12 @@ function drawList(cat, have) {
   let toCatch = 0;
   const keep = (name) => (catchNow ? !have[name] && outNow(name, tags[name], now)
     : state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name]) && search.has(name);
+  const rarest = state.dexSort === "rarity" && RARITY_TABS.has(cat.id);
   stickyHeads.disconnect();
   for (const s of cat.sections) {
     if (catchNow && s.title === ISLET_SECTION) continue;
     const groups = s.groups.flatMap((g) => {
-      const names = g.names.filter(keep);
+      const names = (rarest ? byRarity(cat.id, g.names) : g.names).filter(keep);
       toCatch += catchNow ? names.length : 0;
       return names.length ? [dexBlock(cat, {
         key: groupKey(s, g), main: !s.title, title: g.group, fold, searching: !!q || catchNow,
@@ -298,6 +308,8 @@ function drawList(cat, have) {
   const closeNote = search.close && shownAny
     && el("p", { class: "dex-elsewhere small" }, `Nothing is spelled “${state.dexQuery.trim()}”, so here are close matches.`);
   $("#dex-bulk").hidden = !fold;
+  $("#dex-sort").hidden = !RARITY_TABS.has(cat.id);
+  $("#dex-sort").setAttribute("aria-pressed", rarest);
   const outLine = catchNow && shownAny && el("p", { class: "dex-out-total" },
     el("strong", {}, String(toCatch)), ` creature${toCatch === 1 ? "" : "s"} to catch`);
   $("#dex-groups").replaceChildren(...(shownAny ? [outLine, closeNote, elsewhere, ...blocks] : [emptyNote(cat, typed), elsewhere]).filter(Boolean));
@@ -356,6 +368,11 @@ export function initDex() {
     saveUser();
     renderDex();
     syncSkySeason(); // the sky follows the planet's season
+  });
+  $("#dex-sort").addEventListener("click", () => {
+    state.dexSort = state.dexSort === "rarity" ? "game" : "rarity";
+    store.set(KEYS.dexSort, state.dexSort);
+    renderDex();
   });
   $("#dex-hint-btn").addEventListener("click", (e) => {
     const more = $("#dex-hint-more"), open = more.hidden;
