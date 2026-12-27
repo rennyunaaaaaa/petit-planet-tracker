@@ -1309,10 +1309,12 @@ html[data-theme="dark"] .dialog-body > .info-art {
 @keyframes bday-bob { 50% { transform: translateY(-2px) rotate(-2deg); } }
 .bday-note { margin: 0 0 4px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--gold-soft); color: var(--ink); font-weight: 700; }
 /* The planet: each tap gives it a little squash; five quick ones spin it and send a star to catch */
-.sky .planet { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.planet.boop { animation: planet-boop .3s var(--settle); }
+.sky .planet { /* above the title's wide box, which would otherwise catch the taps (js/sky.js keeps it clear of the words) */
+  z-index: 1; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
+}
+.planet.boop { animation: planet-boop .42s cubic-bezier(.3, 1.6, .5, 1); }
 .planet.spin { animation: planet-spin 1.1s var(--settle); }
-@keyframes planet-boop { 40% { scale: 1.08 .94; } }
+@keyframes planet-boop { 0% { scale: 1; } 30% { scale: 1.16 .86; } 60% { scale: .94 1.08; } 100% { scale: 1; } }
 @keyframes planet-spin { to { rotate: 720deg; } }
 .sky-catch {
   position: absolute; left: 0; top: 0; z-index: 2; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
