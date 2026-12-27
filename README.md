@@ -60,6 +60,11 @@ A cosy, unofficial daily checklist and Omnidex tracker for *Petit Planet*.
   Auto follows your device's own settings.
 - **Fits any screen**: on computers the progress ring and tabs sit in a sidebar and the daily cards use columns
   when there's room; on phones it's a single column and the Daily / Omnidex switch floats at the top.
+- **Small surprises** (kept quiet in the page itself): a neighbour wears a party hat on their birthday, and their
+  pop-up wishes them happy birthday. Tap the planet in the sky five times and a star flies across to catch, which
+  ticks Collect Shooting Stars. A glow rises through the sky if the page is open at the reset. Finishing a 7, 30,
+  50, 100, 200 or 365-day streak turns the ring gold for the day. Once a season is picked in Out now, the sky
+  shows the planet's season (snow, petals or fireflies). Nothing moves when motion is reduced.
 
 ## How saving works
 
@@ -133,6 +138,7 @@ Plain HTML, CSS and JavaScript with no build step and no dependencies. [`index.h
 | `js/profile.js`, `js/avatar.js`, `js/transfer.js`, `js/code.js` | Profile menu, profile picture and crop, the transfer dialog and backup reminder; making and reading short transfer codes |
 | `js/install.js`, `sw.js` | Add to Home Screen (install prompt or Safari steps); the offline copy |
 | `js/prefs.js`, `js/switches.js`, `js/sky.js` | Display settings, sliding switch highlights, the animated sky |
+| `js/fun.js` | Birthdays, the planet's catchable star, the sunrise at the reset and streak milestones |
 | `js/ui.js`, `js/dom.js` | Toasts, dialogs, menus, focus keeping; small DOM helpers |
 
 [`style.css`](style.css) is split into numbered sections, listed at the top of the file.

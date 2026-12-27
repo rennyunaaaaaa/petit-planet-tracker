@@ -19,6 +19,8 @@ import { initProfile } from "./profile.js";
 import { initAvatar } from "./avatar.js";
 import { initTransfer } from "./transfer.js";
 import { initInstall } from "./install.js";
+import { initFun } from "./fun.js";
+import { followPlanetSeason } from "./sky.js";
 
 wireDialogs();
 initPrefs();
@@ -36,6 +38,8 @@ initProfile();
 initAvatar();
 initTransfer();
 initInstall();
+initFun();
+followPlanetSeason();
 
 // Another tab changed this user's progress: load it again.
 addEventListener("storage", (e) => {

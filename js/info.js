@@ -13,6 +13,7 @@ import { $, el, colourFor } from "./dom.js";
 import { state, render, addRenderer } from "./state.js";
 import { haveOf, setHave, saveUser } from "./user.js";
 import { openDialog } from "./ui.js";
+import { isBirthday } from "./fun.js";
 import { hasRecipe, openDish } from "./dish.js";
 
 const dialog = () => $("#info-dlg");
@@ -252,6 +253,10 @@ function drawNeighbour(name) {
   if (n.growth.length) {
     parts.push(label("Growth rewards"), el("ul", { class: "growth-list" }, n.growth.map(([lv, reward]) =>
       el("li", {}, el("span", { class: "bond-lv small-lv" }, lv), reward))));
+  }
+  if (state.user && isBirthday(name, state.user.day)) {
+    parts.unshift(el("p", { class: "bday-note" }, el("span", { "aria-hidden": "true" }, "🎂 "),
+      `Happy birthday, ${name}! A favourite gift goes down especially well today.`));
   }
   $("#info-extra").replaceChildren(...parts);
 }

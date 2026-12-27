@@ -4,6 +4,7 @@ import { $, el, checkIcon } from "./dom.js";
 import { state, render, addRenderer } from "./state.js";
 import { HOUR, SERVERS, SERVER_IDS, activeServer, isServer, useServer, dayKey, nextReset, utcLabel, localReset } from "./time.js";
 import { rollDay, saveUser } from "./user.js";
+import { sunrise } from "./fun.js";
 import { toast, addMenu, closeMenus, showMenu, hideMenu, isMenuOpen } from "./ui.js";
 
 // ---------- Countdown and day rollover (every second) ----------
@@ -18,7 +19,7 @@ export function tick() {
     $("#reset").title = `Daily tasks reset every day at 06:00 ${SERVERS[activeServer].label} server time (${localReset(activeServer)} your time)`;
   }
   $("#countdown").textContent = `${pad(Math.floor(ms / HOUR))}:${pad(Math.floor((ms % HOUR) / 60e3))}:${pad(Math.floor((ms % 60e3) / 1e3))}`;
-  if (state.user && rollDay(state.user)) { saveUser(); render(); toast("A new day: your list has been reset"); }
+  if (state.user && rollDay(state.user)) { saveUser(); render(); toast("A new day: your list has been reset"); sunrise(); }
 }
 
 // ---------- Server picker ----------

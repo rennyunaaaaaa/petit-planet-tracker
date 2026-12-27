@@ -10,12 +10,14 @@ import { store, KEYS } from "./store.js";
 import { saveUser, markSeen, isActive, customKey, isSkipped, setSkip, totals, streak, haveOf, finishedADay } from "./user.js";
 import { toast, undoToast, countEl, setCount } from "./ui.js";
 import { placeCards } from "./columns.js";
+import { isBirthday, partyHat, milestoneToday, onCatch } from "./fun.js";
 
 const RING = 314.16; // the progress ring's circumference (2π × 50)
 
 export function streakText(u) {
   const days = streak(u);
   if (!days) return "Finish today's list to start a streak";
+  if (milestoneToday(u)) return `★ ${days}-day streak!`;
   const t = totals(u);
   return t.total > 0 && t.done >= t.total ? `${days}-day streak` : `${days}-day streak, finish today to make it ${days + 1}`;
 }
@@ -41,7 +43,7 @@ function commit(popId) {
   }
   const after = totals(state.user);
   const finished = !state.edit && !wasComplete && after.total > 0 && after.done === after.total;
-  if (finished) { toast("All done for today"); celebrate(); }
+  if (finished) { const m = milestoneToday(state.user); toast(m ? `All done: that's a ${m}-day streak!` : "All done for today"); celebrate(); }
   return finished;
 }
 
@@ -141,12 +143,13 @@ function drawGroups(u) {
 
 /** A neighbour's tile: their icon on a soft wash of their colour, or their initial if there's no icon
     (or it fails to load). */
-function nbFace(n) {
+function nbFace(n, bday) {
   const icon = neighbourIcon(n), face = el("span", { class: "nb-face" + (icon ? " has-icon" : ""), style: `--nb:${colourFor(n)}` }, n.charAt(0));
   if (icon) face.append(el("img", {
     src: icon, alt: "", width: 48, height: 48, decoding: "async", draggable: "false",
     onerror: (e) => { face.classList.remove("has-icon"); e.target.remove(); },
   }));
+  if (bday) face.append(partyHat());
   return face;
 }
 
@@ -156,18 +159,19 @@ function drawNeighbours(u) {
   $("#nb-grid").replaceChildren(...shown.map((n) => {
     const key = "nb:" + n, hidden = !!u.hidden[key];
     const done = !hidden && !!u.nb[n], skipped = !hidden && isSkipped(u, key);
+    const bday = !hidden && isBirthday(n, u.day);
     const tile = el("button", {
-      class: "nb" + (done ? " done" : "") + (hidden ? " is-hidden" : "") + (skipped ? " skipped" : ""),
+      class: "nb" + (done ? " done" : "") + (hidden ? " is-hidden" : "") + (skipped ? " skipped" : "") + (bday ? " birthday" : ""),
       type: "button", "aria-pressed": done, "data-fk": "nb:" + n,
-      "aria-label": n + (skipped ? " (not today)" : ""),
-      title: state.edit ? (hidden ? "Show " : "Hide ") + n : n,
+      "aria-label": n + (bday ? ", birthday today" : "") + (skipped ? " (not today)" : ""),
+      title: state.edit ? (hidden ? "Show " : "Hide ") + n : bday ? `It's ${n}'s birthday today!` : n,
       onclick: () => {
         if (state.edit) { if (hidden) delete u.hidden[key]; else u.hidden[key] = true; delete u.nb[n]; }
         else if (u.nb[n]) delete u.nb[n]; else { u.nb[n] = true; setSkip(u, key, false); }
         commit();
         if (!state.edit && u.nb[n]) $(`[data-fk="nb:${CSS.escape(n)}"]`)?.classList.add("pop");
       },
-    }, nbFace(n),
+    }, nbFace(n, bday),
        el("span", { class: "nb-name" }, n));
     const moon = !state.edit && !hidden && !done && el("button", {
       class: "icon-btn skip-btn nb-skip", type: "button", "aria-pressed": skipped, "data-fk": "skip:" + key,
@@ -242,6 +246,7 @@ function drawProgress(u) {
   const card = $(".progress-card");
   card.classList.toggle("complete", complete);
   card.classList.toggle("dex-mode", dex);
+  card.classList.toggle("milestone", !dex && !!milestoneToday(u)); // a gold ring for the day
   $("#streak-line").textContent = streakText(u);
   $("#streak-line").hidden = dex;
   $("#dex-bars").hidden = !dex;
@@ -302,6 +307,13 @@ function drawDaily() {
 }
 
 export function initDaily() {
+  onCatch(() => {
+    const u = state.user, task = TASKS.flatMap((g) => g.items).find((t) => t.id === "stars");
+    if (!u || !task || !isActive(task, u.day) || u.hidden.stars || u.done.stars) return { ticked: false };
+    u.done.stars = true;
+    setSkip(u, "stars", false);
+    return { ticked: true, finished: commit("stars") };
+  });
   $("#toggle-done").addEventListener("click", () => {
     state.hideDone = !state.hideDone;
     store.set(KEYS.hideDone, state.hideDone);

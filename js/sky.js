@@ -3,8 +3,9 @@
 // over the title or the clock. It rests when scrolled out
 // of view and holds still when the Motion setting is Reduced.
 import { $, reduceMotion } from "./dom.js";
+import { state, addRenderer } from "./state.js";
 
-let shower = () => {}, festive = false;
+let shower = () => {}, festive = false, retune = () => {};
 /** The day was just finished: a heavy meteor shower, led by one big bright star (nothing while the sky is still). */
 export const meteorShower = () => shower();
 /** Once the day is done the sky stays livelier, with shooting stars every few seconds instead of now and then. */
@@ -21,6 +22,16 @@ export function currentSeason(date = new Date()) {
   return ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][m];
 }
 
+/** Once a season is picked in the Omnidex's Out now, the sky shows the planet's season (snow in its
+    Winter, petals in its Spring, fireflies in its Summer) instead of the one where the visitor is.
+    A `?season=` preview still wins. */
+export function syncSkySeason() {
+  const picked = String(state.user?.now?.season || "").toLowerCase();
+  const asked = new URLSearchParams(location.search).get("season");
+  retune(!asked && ["spring", "summer", "winter"].includes(picked) ? picked : currentSeason());
+}
+export const followPlanetSeason = () => addRenderer(syncSkySeason); // on sign-in, switching user and imports
+
 export function startSky() {
   const sky = $(".sky"), c = $("#stars"), ctx = c.getContext("2d");
   let reduce = reduceMotion(), visible = true;
@@ -35,7 +46,7 @@ export function startSky() {
   ].filter((b) => b.el);
   const wisp = $(".wisp");
   const t0 = Math.random() * 1000; // a different sky each visit
-  const season = currentSeason();
+  let season = currentSeason();
   let bits = []; // the season's snowflakes, leaves, petals or fireflies
 
   /** Boxes of the title, clock and text (relative to the sky), so planets stay clear of anything you read. */
@@ -266,6 +277,11 @@ export function startSky() {
   function start() { if (running || reduce || !visible) return; running = true; last = 0; nextShoot = performance.now() + 4000 + Math.random() * 6000; requestAnimationFrame(frame); }
   function stop() { running = false; }
 
+  retune = (s) => {
+    if (s === season) return;
+    season = s; bits = []; fitBits(); // a fresh scatter, spread through the sky rather than all starting at the top
+    if (reduce) drawStill();
+  };
   layout();
   if (reduce) drawStill(); else start();
   // Re-measure when the sky resizes, the title or clock moves (the clock moves to the sidebar on wide

@@ -1,6 +1,7 @@
 // The Omnidex checklist: a tab per category, search, the All / Missing / Have / Out now filter, and long
 // categories folded into sections (creature areas get their own colour).
 import { OMNIDEX } from "../data/omnidex.js";
+import { syncSkySeason } from "./sky.js";
 import { $, $$, el, checkIcon, chevronIcon } from "./dom.js";
 import { state, render, renderExcept, addRenderer } from "./state.js";
 import { store, KEYS } from "./store.js";
@@ -354,6 +355,7 @@ export function initDex() {
     u.now = { ...nowOf(u), [g.dataset.now]: b.dataset.val };
     saveUser();
     renderDex();
+    syncSkySeason(); // the sky follows the planet's season
   });
   $("#dex-hint-btn").addEventListener("click", (e) => {
     const more = $("#dex-hint-more"), open = more.hidden;
