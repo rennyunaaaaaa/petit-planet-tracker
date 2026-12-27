@@ -14,7 +14,7 @@ export const state = {
   dexFilter: "all", // "all", "missing", "have" or "now" (creatures out in the planet's conditions, still missing)
   nowAway: false,   // Out now stood in for by Missing while another category is open, to come back on Creatures
   dexQuery: "",
-  dexSort: store.get(KEYS.dexSort) === "rarity" ? "rarity" : "game", // "game" keeps the in-game order
+  dexRarity: "any", // "any", or one tier ("Gold", "Purple", "Blue", "Common") for creatures and plants
   scan: null,     // the latest screenshot scan: { tab, status, error?, result? } (see scan.js)
   scanning: false,
 };

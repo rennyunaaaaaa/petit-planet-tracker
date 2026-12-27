@@ -14,7 +14,6 @@ export const KEYS = {
   view: PREFIX + "view",       // "daily" or "dex"
   dexTab: PREFIX + "dexTab",   // the Omnidex category last open
   dexOpen: PREFIX + "dexOpen", // which Omnidex sections are expanded
-  dexSort: PREFIX + "dexSort", // "rarity" to list the rarest creatures and flowers first in each group
 };
 
 /** Usernames ignore case and extra spaces: "Echo " and "echo" are the same person. */

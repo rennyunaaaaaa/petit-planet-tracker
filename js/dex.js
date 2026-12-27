@@ -114,7 +114,8 @@ function dexBlock(cat, { key, main, title, names, body, fold, searching, area, n
   d.addEventListener("toggle", () => {
     if (d.open && d._byHand) fadeIn(d.querySelector(":scope > .fold-body"));
     d._byHand = false;
-    if (!state.dexQuery.trim() && state.dexFilter !== "now") setOpen(cat.id, key, d.open); // opened for a search or Out now: not remembered
+    // Opened for a search, Out now or a rarity: not remembered.
+    if (!state.dexQuery.trim() && state.dexFilter !== "now" && !(RARITY_TABS.has(cat.id) && state.dexRarity !== "any")) setOpen(cat.id, key, d.open);
   });
   return d;
 }
@@ -215,9 +216,12 @@ function drawCategoryTabs(u, cat) {
 }
 
 function emptyNote(cat, q) {
+  const tier = RARITY_TABS.has(cat.id) && state.dexRarity !== "any" ? (state.dexRarity === "Common" ? "white" : state.dexRarity) + " " : "";
   return el("p", { class: "muted small dex-empty" },
-    state.dexFilter === "now" && !q ? "Nothing new is out in these conditions. Try another time of day or weather."
-    : state.dexFilter === "missing" && !q ? `You've found every ${cat.noun[0]}.`
+    state.dexFilter === "now" && !q ? `Nothing ${tier ? tier.trim() + " " : "new "}is out in these conditions. Try another time of day or weather.`
+    : state.dexFilter === "missing" && !q ? `You've found every ${tier}${cat.noun[0]}.`
+    : state.dexFilter === "have" && tier && !q ? `You haven't found any ${tier}${cat.noun[1]} yet.`
+    : tier && !q ? `No ${tier}${cat.noun[1]} here.`
       : q ? `No ${cat.noun[1]} match “${state.dexQuery.trim()}”.` : `No ${cat.noun[1]} match.`);
 }
 
@@ -261,14 +265,10 @@ function elsewhereLine(cat, search, shownAny) {
     }, `${c.label} (${n})`)]), ".");
 }
 
-// Rarest first: Gold, Purple, Blue, Common, then anything without a tier (crops among the plants).
-// Within a tier the in-game order stays.
+// The Rarity filter: creatures and flowers have a tier (crops among the plants don't).
 const RARITY_TABS = new Set(["creatures", "plants"]);
-const TIER = { Gold: 0, Purple: 1, Blue: 2, Common: 3 };
-const byRarity = (tab, names) => names
-  .map((name, i) => [TIER[rarityOf(tab, name)] ?? 4, i, name])
-  .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  .map((x) => x[2]);
+// The tiers each of those has (creatures come in Common, Purple and Gold; flowers in Blue too).
+const RARITY_TIERS = Object.fromEntries([...RARITY_TABS].map((tab) => [tab, new Set(NAMES[tab].map((n) => rarityOf(tab, n)).filter(Boolean))]));
 
 function drawList(cat, have) {
   // Item names are in English, so a search with no Latin letters or digits in it (say, in Korean) matches nothing,
@@ -278,17 +278,18 @@ function drawList(cat, have) {
   const fold = FOLDING.has(cat.id), tags = cat.tags || {}, blocks = [];
   const catchNow = state.dexFilter === "now", now = nowOf(state.user);
   let toCatch = 0;
+  const tier = RARITY_TABS.has(cat.id) ? state.dexRarity : "any";
   const keep = (name) => (catchNow ? !have[name] && outNow(name, tags[name], now)
-    : state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name]) && search.has(name);
-  const rarest = state.dexSort === "rarity" && RARITY_TABS.has(cat.id);
+    : state.dexFilter === "all" || (state.dexFilter === "have") === !!have[name]) && search.has(name)
+    && (tier === "any" || rarityOf(cat.id, name) === tier);
   stickyHeads.disconnect();
   for (const s of cat.sections) {
     if (catchNow && s.title === ISLET_SECTION) continue;
     const groups = s.groups.flatMap((g) => {
-      const names = (rarest ? byRarity(cat.id, g.names) : g.names).filter(keep);
+      const names = g.names.filter(keep);
       toCatch += catchNow ? names.length : 0;
       return names.length ? [dexBlock(cat, {
-        key: groupKey(s, g), main: !s.title, title: g.group, fold, searching: !!q || catchNow,
+        key: groupKey(s, g), main: !s.title, title: g.group, fold, searching: !!q || catchNow || tier !== "any",
         names: g.names, toCatch: catchNow ? names.length : null,
         body: el("div", { class: "dex-grid" }, names.map((name) => dexItem(name, have, tags[name]))),
       })] : [];
@@ -298,7 +299,7 @@ function drawList(cat, have) {
     const all = s.groups.flatMap((g) => g.names);
     groups.forEach((g) => g.classList.add("dex-sub"));
     blocks.push(dexBlock(cat, {
-      key: "s:" + s.title, main: true, title: s.title, fold, searching: !!q || catchNow, area: AREAS[s.title], note: s.note,
+      key: "s:" + s.title, main: true, title: s.title, fold, searching: !!q || catchNow || tier !== "any", area: AREAS[s.title], note: s.note,
       names: all, body: groups, openByDefault: true,
       toCatch: catchNow ? groups.reduce((n, g) => n + g.querySelectorAll(".dex-item").length, 0) : null,
     }));
@@ -308,8 +309,6 @@ function drawList(cat, have) {
   const closeNote = search.close && shownAny
     && el("p", { class: "dex-elsewhere small" }, `Nothing is spelled “${state.dexQuery.trim()}”, so here are close matches.`);
   $("#dex-bulk").hidden = !fold;
-  $("#dex-sort").hidden = !RARITY_TABS.has(cat.id);
-  $("#dex-sort").setAttribute("aria-pressed", rarest);
   const outLine = catchNow && shownAny && el("p", { class: "dex-out-total" },
     el("strong", {}, String(toCatch)), ` creature${toCatch === 1 ? "" : "s"} to catch`);
   $("#dex-groups").replaceChildren(...(shownAny ? [outLine, closeNote, elsewhere, ...blocks] : [emptyNote(cat, typed), elsewhere]).filter(Boolean));
@@ -339,6 +338,14 @@ function drawDex() {
   if (state.dexFilter === "now" && cat.id !== "creatures") { state.dexFilter = "missing"; state.nowAway = true; }
   else if (state.nowAway && cat.id === "creatures") { state.dexFilter = "now"; state.nowAway = false; }
   $("#filter-now").hidden = cat.id !== "creatures";
+  // Rarity, for creatures and plants: only creatures have no Blue tier, so it falls back to All there.
+  const tiers = RARITY_TIERS[cat.id];
+  if (tiers && state.dexRarity !== "any" && !tiers.has(state.dexRarity)) state.dexRarity = "any";
+  $("#dex-rarity").hidden = !tiers;
+  for (const b of $$("#dex-rarity .chip")) {
+    b.hidden = !!tiers && b.dataset.rar !== "any" && !tiers.has(b.dataset.rar);
+    b.setAttribute("aria-pressed", b.dataset.rar === state.dexRarity);
+  }
   for (const b of $$(".dex-filter .chip")) b.setAttribute("aria-pressed", b.dataset.filter === state.dexFilter);
   $("#dex-now").hidden = state.dexFilter !== "now";
   const now = nowOf(u);
@@ -369,11 +376,7 @@ export function initDex() {
     renderDex();
     syncSkySeason(); // the sky follows the planet's season
   });
-  $("#dex-sort").addEventListener("click", () => {
-    state.dexSort = state.dexSort === "rarity" ? "game" : "rarity";
-    store.set(KEYS.dexSort, state.dexSort);
-    renderDex();
-  });
+  for (const b of $$("#dex-rarity .chip")) b.addEventListener("click", () => { state.dexRarity = b.dataset.rar; renderDex(); });
   $("#dex-hint-btn").addEventListener("click", (e) => {
     const more = $("#dex-hint-more"), open = more.hidden;
     more.hidden = !open;
